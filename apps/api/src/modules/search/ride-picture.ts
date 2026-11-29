@@ -7,6 +7,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderAsync, Resvg, type ResvgRenderOptions } from "@resvg/resvg-js";
+import { encode as encodeJpeg } from "jpeg-js";
 import { capitalised, createTranslator, type Locale } from "@shareride/i18n";
 import { colors, icelandScene, people } from "@shareride/ui";
 import { endsOf, rideVersion, whenOf, type Ride } from "./link-preview.ts";
@@ -461,7 +462,11 @@ function wrapped(text: string, style: Style, size: number, room: number): string
 }
 
 /** Where a story's words go: the route as large as fits, the day, then the stops (3.5). */
-export function layOutStory(ride: Ride, locale: Locale): StoryLayout {
+export function layOutStory(
+  ride: Ride,
+  locale: Locale,
+  { stopLines = storyStops.lines }: { readonly stopLines?: number } = {},
+): StoryLayout {
   const t = createTranslator(locale);
   const room = storySize.width - 2 * storySize.margin;
   const { from, to, between } = endsOf(ride);
@@ -508,7 +513,7 @@ export function layOutStory(ride: Ride, locale: Locale): StoryLayout {
       room,
     );
   const fits = (lines: readonly string[]) =>
-    lines.length <= storyStops.lines &&
+    lines.length <= stopLines &&
     lines.every((line) => textWidth(line, "stops", storyStops.size) <= room);
   let stops: string[] = [];
   for (let shown = names.length; shown >= 1 && stops.length === 0; shown -= 1) {
@@ -516,7 +521,7 @@ export function layOutStory(ride: Ride, locale: Locale): StoryLayout {
     if (fits(lines)) stops = lines;
   }
   const [firstStop] = names;
-  if (stops.length === 0 && firstStop !== undefined) {
+  if (stops.length === 0 && firstStop !== undefined && stopLines > 0) {
     // Not even one name fits: shorten it, and keep the count of the others.
     let kept = firstStop;
     while (kept.length > 1 && !fits(stopsLines([`${kept}…`]))) kept = kept.slice(0, -1);
@@ -543,33 +548,35 @@ function downArrow(cx: number, top: number, length: number, size: number): strin
   );
 }
 
-/** The story as SVG, 1080 by 1920. */
-export function storySvg(ride: Ride, locale: Locale): string {
-  const { width: W, height: H, safeTop } = storySize;
-  const { roadY, horizon, mountainScale } = storyScene;
-  const t = createTranslator(locale);
-  const layout = layOutStory(ride, locale);
-  let s = `<rect width="${W}" height="${H}" fill="${light.background}"/>`;
-  s += landscape(W, H, horizon, roadY, mountainScale);
-  s += pin(W * 0.12, roadY - 20, 120) + pin(W * 0.88, roadY - 20, 120);
-  const carWidth = 500;
-  s += carOnRoad(
-    W / 2 - carWidth / 2 + 36,
-    roadY,
-    carWidth,
-    ride.bookable ? t("seo.tripFreeSeats") : null,
-    36,
-  );
+/** The quality of the story PuffinRide's Instagram fetches, which takes only JPEG (spec 38, 3.4). */
+const pageStoryQuality = 90;
 
-  s += lockup(W / 2, safeTop + 40, 76);
+interface StoryLine {
+  readonly text: string;
+  readonly style: Style;
+  readonly size: number;
+  /** The baseline, from the top of the words. */
+  readonly y: number;
+  readonly fill?: string;
+}
+
+/** A story's lines of words, each baseline from the top of the words, and where they end. */
+function storyWords(
+  layout: StoryLayout,
+  t: ReturnType<typeof createTranslator>,
+  linkInBio: boolean,
+): {
+  readonly lines: readonly StoryLine[];
+  readonly arrowTop: number;
+  readonly arrowLength: number;
+  readonly size: number;
+  readonly bottom: number;
+} {
   const { ends, size } = layout.route;
   const lineHeight = size * 1.08;
   const gap = size * 0.34;
   const arrowLength = Math.max(size * 0.8, 60);
-  // Each line's baseline from the top of the words, then the words moved
-  // up as far as they would reach into the mountains (the longest names
-  // with the most stops), never higher than under the logo.
-  const lines: { text: string; style: Style; size: number; y: number; fill?: string }[] = [];
+  const lines: StoryLine[] = [];
   let baseline = size * 0.76;
   const [from, to] = ends;
   from.forEach((line, index) => {
@@ -595,12 +602,71 @@ export function storySvg(ride: Ride, locale: Locale): string {
       fill: light.textMuted,
     });
   }
-  const last = lines.at(-1);
-  const bottom = last === undefined ? 0 : last.y + last.size * 0.3;
-  const top = Math.min(
-    safeTop + 200,
-    Math.max(safeTop + 150, storyScene.peak - aboveMountains - bottom),
+  // Where to find the ride: the website, and on PuffinRide's Instagram the
+  // link in its bio (spec 38, 3.4).
+  baseline += 64;
+  if (linkInBio) {
+    lines.push({
+      text: t("seo.storyLinkInBio"),
+      style: "stops",
+      size: 34,
+      y: baseline,
+      fill: light.textMuted,
+    });
+    baseline += 52;
+  }
+  const siteSize = 44;
+  lines.push({
+    text: t("seo.storySite"),
+    style: "when",
+    size: siteSize,
+    y: baseline,
+    fill: light.primary,
+  });
+  return { lines, arrowTop, arrowLength, size, bottom: baseline + siteSize * 0.3 };
+}
+
+/**
+ * The story as SVG, 1080 by 1920. Under its words, "puffinride.is"; on
+ * the story PuffinRide's Instagram posts, "Link in bio" above it, as a
+ * story an app makes can have no link sticker (spec 38, 3.4).
+ */
+export function storySvg(
+  ride: Ride,
+  locale: Locale,
+  { linkInBio = false }: { readonly linkInBio?: boolean } = {},
+): string {
+  const { width: W, height: H, safeTop } = storySize;
+  const { roadY, horizon, mountainScale } = storyScene;
+  const t = createTranslator(locale);
+  const layout = layOutStory(ride, locale);
+  let s = `<rect width="${W}" height="${H}" fill="${light.background}"/>`;
+  s += landscape(W, H, horizon, roadY, mountainScale);
+  s += pin(W * 0.12, roadY - 20, 120) + pin(W * 0.88, roadY - 20, 120);
+  const carWidth = 500;
+  s += carOnRoad(
+    W / 2 - carWidth / 2 + 36,
+    roadY,
+    carWidth,
+    ride.bookable ? t("seo.tripFreeSeats") : null,
+    36,
   );
+
+  s += lockup(W / 2, safeTop + 40, 76);
+  // The words moved up as far as they would reach into the mountains,
+  // never higher than under the logo; with the longest names and the most
+  // stops, a line of stops fewer until they fit (the count says the rest).
+  const highest = safeTop + 150;
+  let words = storyWords(layout, t, linkInBio);
+  for (
+    let stopLines = layout.stops.length - 1;
+    stopLines >= 0 && words.bottom > storyScene.peak - aboveMountains - highest;
+    stopLines -= 1
+  ) {
+    words = storyWords(layOutStory(ride, locale, { stopLines }), t, linkInBio);
+  }
+  const { lines, arrowTop, arrowLength, size, bottom } = words;
+  const top = Math.min(safeTop + 200, Math.max(highest, storyScene.peak - aboveMountains - bottom));
   s += downArrow(W / 2, top + arrowTop, arrowLength, Math.max(size, 80));
   for (const line of lines) {
     s += textElement(line.text, line.style, W / 2, top + line.y, {
@@ -615,6 +681,13 @@ export function storySvg(ride: Ride, locale: Locale): string {
 /** The story as a PNG, drawn off the main thread. */
 export async function drawStory(ride: Ride, locale: Locale): Promise<Buffer> {
   return (await renderAsync(storySvg(ride, locale), renderOptions)).asPng();
+}
+
+/** The story PuffinRide's Instagram posts, as a JPEG (spec 38, 3.4). */
+export async function drawPageStory(ride: Ride, locale: Locale): Promise<Buffer> {
+  const rendered = await renderAsync(storySvg(ride, locale, { linkInBio: true }), renderOptions);
+  const { width, height, pixels } = rendered;
+  return encodeJpeg({ data: pixels, width, height }, pageStoryQuality).data;
 }
 
 /** Letters a file name spells another way: Icelandic ones that have no accent to take off. */
@@ -633,8 +706,17 @@ export function storyFileName(ride: Ride, locale: Locale): string {
   return words === "" ? "puffinride.png" : `puffinride-${words}.png`;
 }
 
-/** The pictures of a ride: its link preview, or its story (spec 28, 3.5). */
-export type PictureKind = "preview" | "story";
+/**
+ * The pictures of a ride: its link preview, its story (spec 28, 3.5), or
+ * the story PuffinRide's Instagram posts (spec 38, 3.4).
+ */
+export type PictureKind = "preview" | "story" | "pageStory";
+
+const drawers: Readonly<Record<PictureKind, (ride: Ride, locale: Locale) => Promise<Buffer>>> = {
+  preview: drawRide,
+  story: drawStory,
+  pageStory: drawPageStory,
+};
 
 export interface RidePictures {
   /**
@@ -666,7 +748,7 @@ export function createRidePictures({ capacity = 100, drawingAtOnce = 2 } = {}): 
       if (drawing >= drawingAtOnce) return undefined;
       drawing += 1;
       try {
-        const png = await (kind === "story" ? drawStory : drawRide)(ride, locale);
+        const png = await drawers[kind](ride, locale);
         kept.set(key, png);
         for (const oldest of kept.keys()) {
           if (kept.size <= capacity) break;

@@ -1,5 +1,6 @@
 // Draws sample story pictures (spec 28, 3.5) to look at, as the API draws
-// them for a trip's story.png:
+// them for a trip's story.png, and the same trips as the JPEG story
+// PuffinRide's Instagram posts (story.jpg, spec 38, 3.4), in Icelandic:
 //   pnpm --filter @shareride/api story-pictures [folder]
 // A short trip in Icelandic, one with long names in English (full, so
 // without the "Free seats" tag) and one with many stops in Icelandic. The
@@ -10,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import type { PartState } from "@shareride/domain";
 import type { Locale } from "@shareride/i18n";
 import { rideOf } from "./modules/search/link-preview.ts";
-import { drawStory } from "./modules/search/ride-picture.ts";
+import { drawPageStory, drawStory } from "./modules/search/ride-picture.ts";
 
 const folder = resolve(
   process.argv[2] ??
@@ -81,4 +82,7 @@ for (const sample of samples) {
   const path = join(folder, sample.file);
   await writeFile(path, await drawStory(sample.ride, sample.locale));
   process.stdout.write(`${path}\n`);
+  const pagePath = join(folder, `page-${sample.file.replace(/-(is|en)\.png$/, "-is.jpg")}`);
+  await writeFile(pagePath, await drawPageStory(sample.ride, "is"));
+  process.stdout.write(`${pagePath}\n`);
 }

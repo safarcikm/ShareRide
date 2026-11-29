@@ -204,7 +204,9 @@ agreements below are still to sign
   seat count ([spec 28](../specs/2026-11-25-share-a-ride.md), R28.2,
   R28.3). A ride's story picture for Instagram, which Instagram keeps a copy
   of once posted, shows the same as the link preview and nothing more
-  (spec 28, 3.5).
+  (spec 28, 3.5), with "puffinride.is" under it; the JPEG of it that
+  PuffinRide's own Instagram fetches (`story.jpg`) adds only "Hlekkur í
+  prófíl" (Link in bio) ([spec 38](../specs/2026-11-29-new-rides-on-our-facebook-and-instagram.md), 3.4).
 - Production data never copied to staging or development.
 - Privacy impact is a checkbox in every PR template.
 - Retention jobs are tested like any other feature.

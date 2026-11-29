@@ -35,6 +35,8 @@ export const en = {
   "seo.tripStops": "Stops on the way: {stops}",
   "seo.tripMoreStops": "{stops} and {count} more",
   "seo.tripFreeSeats": "Free seats",
+  "seo.storySite": "puffinride.is",
+  "seo.storyLinkInBio": "Link in bio",
   "seo.cookiesDescription":
     "What the PuffinRide website keeps on your device, and your choice about Google Analytics.",
   "carpool.title": "Carpool in Iceland",

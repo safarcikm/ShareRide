@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { rideOf, type RideSource } from "./link-preview.ts";
 import {
   createRidePictures,
+  drawPageStory,
   drawRide,
   drawStory,
   layOutRide,
@@ -125,14 +126,33 @@ describe("a ride's picture (spec 23, 3.10)", () => {
   });
 });
 
+/** A JPEG's width and height, from its start-of-frame marker. */
+function jpegSize(jpeg: Buffer): { width: number; height: number } {
+  let at = 2;
+  while (at < jpeg.length) {
+    const marker = jpeg.readUInt16BE(at);
+    const length = jpeg.readUInt16BE(at + 2);
+    if (marker >= 0xffc0 && marker <= 0xffc2) {
+      return { height: jpeg.readUInt16BE(at + 5), width: jpeg.readUInt16BE(at + 7) };
+    }
+    at += 2 + length;
+  }
+  throw new Error("No start of frame.");
+}
+
 /** Room for words in a story: its width less a margin each side (spec 28, 3.5). */
 const storyRoom = storySize.width - 2 * storySize.margin;
 
-/** Each word's line in a story's SVG: its baseline and its size. */
+/** Each line of words in a story's SVG: its baseline, its size and its words. */
 const storyWords = (svg: string) =>
   [
     ...svg.matchAll(/<text x="[^"]+" y="([^"]+)"[^>]* font-size="([^"]+)"[^>]*>([^<]*)<\/text>/g),
-  ].map(([, y = "0", size = "0", text = ""]) => ({ y: Number(y), size: Number(size), text }));
+  ].map(([, y = "0", size = "0", text = ""]) => ({
+    y: Number(y),
+    size: Number(size),
+    // As read, without the marks that keep "f" and the next letter apart.
+    text: text.replaceAll("\u200C", ""),
+  }));
 
 describe("a ride's story picture (spec 28, 3.5)", () => {
   it("is a PNG of 1080 by 1920", async () => {
@@ -185,8 +205,12 @@ describe("a ride's story picture (spec 28, 3.5)", () => {
 
   it("keeps every word out of the top and the bottom, where Instagram has its buttons", () => {
     for (const shown of [short, longest, manyStops]) {
-      for (const locale of ["is", "en"] as const) {
-        const words = storyWords(storySvg(shown, locale));
+      for (const [locale, linkInBio] of [
+        ["is", false],
+        ["en", false],
+        ["is", true],
+      ] as const) {
+        const words = storyWords(storySvg(shown, locale, { linkInBio }));
         expect(words.length).toBeGreaterThan(3);
         for (const { y, size, text } of words) {
           expect(y - size, text).toBeGreaterThanOrEqual(storySize.safeTop);
@@ -203,8 +227,12 @@ describe("a ride's story picture (spec 28, 3.5)", () => {
       "Sólheimar í Grímsnesi – Verslunin Vala",
     ]);
     for (const shown of [short, longest, manyStops, tallest]) {
-      for (const locale of ["is", "en"] as const) {
-        const words = storyWords(storySvg(shown, locale)).filter(
+      for (const [locale, linkInBio] of [
+        ["is", false],
+        ["en", false],
+        ["is", true],
+      ] as const) {
+        const words = storyWords(storySvg(shown, locale, { linkInBio })).filter(
           ({ text }) => text !== "Free seats" && text !== "Laus sæti",
         );
         for (const { y, size, text } of words) {
@@ -240,6 +268,28 @@ describe("a ride's story picture (spec 28, 3.5)", () => {
     expect(words).toContain("Free seats");
     expect(storySvg(ride(["A – 1", "B – 2"], "full"), "en")).not.toContain("Free seats");
     expect(storySvg(ride(["Bakarí & <Co>", "Vík – N1"]), "en")).not.toContain("<Co>");
+  });
+
+  it("the page's story says Hlekkur í prófíl and puffinride.is, the driver's only puffinride.is (spec 38, 3.4)", () => {
+    const page = storyWords(storySvg(short, "is", { linkInBio: true })).map(({ text }) => text);
+    expect(page).toContain("Hlekkur í prófíl");
+    expect(page).toContain("puffinride.is");
+    // Under the day and time, the link in bio above the address.
+    const words = storyWords(storySvg(short, "is", { linkInBio: true }));
+    const y = (text: string) => words.find((word) => word.text === text)?.y ?? Number.NaN;
+    expect(y("Hlekkur í prófíl")).toBeGreaterThan(y("Föstudagur 27. nóvember kl. 09:00"));
+    expect(y("puffinride.is")).toBeGreaterThan(y("Hlekkur í prófíl"));
+    expect(storySvg(short, "en", { linkInBio: true })).toContain("Link in bio");
+
+    const drivers = storyWords(storySvg(short, "is")).map(({ text }) => text);
+    expect(drivers).toContain("puffinride.is");
+    expect(drivers).not.toContain("Hlekkur í prófíl");
+  });
+
+  it("is a JPEG of 1080 by 1920 for PuffinRide's Instagram (spec 38, 3.4)", async () => {
+    const jpeg = await drawPageStory(short, "is");
+    expect([...jpeg.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
+    expect(jpegSize(jpeg)).toEqual({ width: 1080, height: 1920 });
   });
 
   it("is saved under a name from its route", () => {
@@ -287,6 +337,9 @@ describe("the pictures the API keeps (spec 23, 3.10, item 4)", () => {
     const story = await pictures.picture(short, "en", "story");
     expect(story).not.toBe(preview);
     expect(await pictures.picture(short, "en", "story")).toBe(story);
+    const pageStory = await pictures.picture(short, "is", "pageStory");
+    expect(pageStory?.subarray(0, 2)).toEqual(Buffer.from([0xff, 0xd8]));
+    expect(await pictures.picture(short, "is", "pageStory")).toBe(pageStory);
   });
 
   it("is busy rather than drawing more than it may at once", async () => {

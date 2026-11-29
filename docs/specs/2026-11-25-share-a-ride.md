@@ -231,6 +231,12 @@ what it shows (R23.8):
   shortened with "…";
 - the day and time, and the stops on the way on up to three lines (as
   many as fit, then "and 2 more");
+- "puffinride.is" under them, and on the story PuffinRide's own Instagram
+  posts, "Hlekkur í prófíl" (Link in bio) above it, a JPEG at
+  `/v1/trips/{id}/story.jpg`
+  ([spec 38](2026-11-29-new-rides-on-our-facebook-and-instagram.md), 3.4); with
+  the longest names and the most stops, a line of stops fewer, so the words
+  stay above the mountains;
 - the front page's Iceland scene below: the pins, and the puffin driver in
   the yellow car with "Free seats" while the trip can be booked.
 
