@@ -673,7 +673,13 @@ before the App Store submission. Martin's steps:
    Apple** (as a primary App ID), **Save**, **Confirm**. Apple may then
    count the App Store profile as out of date: if the next iPhone build
    stops on it, run `npx eas-cli@27.11.0 credentials --platform ios` once
-   on the PC (**production**, then let it make a new profile).
+   on the PC (**production**, then let it make a new profile). In the same
+   App ID, set **Description** to `PuffinRide` and **Save**: Apple's
+   sign-in sheet shows that name. Expo names the App ID it registers from
+   `@puffinride.is/puffinride`, which Apple turns into
+   "puffinrideispuffinride" and a long code, and people saw that until
+   2026-11-29. The description is only a label: renaming it leaves the
+   profiles, the capabilities and any build in review as they are.
 2. **Identifiers**, **+**, **Services IDs**: description `PuffinRide`
    (Apple may show it to people when they sign in), identifier
    `is.puffinride.web`. **Continue**, **Register**. Open it again: the
