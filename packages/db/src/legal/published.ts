@@ -170,6 +170,42 @@ export const publishedVersions: readonly PublishedVersion[] = [
       is: "8d280e26fd747e61fbc6083f2d9ebbeba22ab03f2d05b057ac05c39410f8136b",
     },
   },
+  {
+    // New rides on PuffinRide's own Facebook Page and Instagram (spec 38,
+    // ADR 0058): what is posted, never the driver; turning it off in Share
+    // this ride; Meta Platforms Ireland as a controller of its own, and the
+    // Page Insights joint controllership. Not material: nobody has to
+    // accept anything new, and a driver unticks the box or turns it off.
+    type: "privacy",
+    version: 6,
+    material: false,
+    title: { en: "Privacy Policy", is: "Persónuverndarstefna" },
+    summary: {
+      en: "Unless you untick it when you publish, we post your trip's route, meeting points, day and time, with a link, on PuffinRide's Facebook Page and as a story on PuffinRide's Instagram, never your name, photo, car or prices. You can turn it off for a trip in Share this ride. Meta shows the posts under its own privacy policy.",
+      is: "Nema þú takir hakið af þegar þú birtir ferð birtum við leið hennar, mótsstaði, dag og tíma, með hlekk, á Facebook-síðu PuffinRide og sem story á Instagram PuffinRide, aldrei nafnið þitt, mynd, bíl eða verð. Þú getur slökkt á því fyrir ferð í Deildu þessari ferð. Meta sýnir færslurnar samkvæmt eigin persónuverndarstefnu.",
+    },
+    sha256: {
+      en: "92d87bd0de59cd91e966f287c8136b9f0c181ed181d51e02de09248a76041a74",
+      is: "55017e15fa4ca11c0a44961a7766079ddc5665260a3f3d97f0d134ca316ec090",
+    },
+  },
+  {
+    // The same for the licence in 13.2 (spec 38, 7): showing a trip's
+    // route, meeting points, day and time on PuffinRide's own pages, unless
+    // the driver turns it off. Not material: no new duty.
+    type: "terms",
+    version: 5,
+    material: false,
+    title: { en: "Terms of Service", is: "Notendaskilmálar" },
+    summary: {
+      en: "The licence you give us for your trips (13.2) now also covers showing their route, meeting points, day and time on PuffinRide's own Facebook Page and Instagram, unless you turn that off. Nothing else changed.",
+      is: "Leyfið sem þú veitir okkur fyrir ferðir þínar (13.2) nær nú einnig til þess að sýna leið þeirra, mótsstaði, dag og tíma á Facebook-síðu og Instagram PuffinRide, nema þú slökkvir á því. Annað breyttist ekki.",
+    },
+    sha256: {
+      en: "d167ce7e86e2ad32f16c8d874f214a08e27956b3719477f5a68d80598cd30c9d",
+      is: "4360963d72ea47a640583fa33ed77f3635fc34e2539333816997c6f5f8ceca72",
+    },
+  },
 ];
 
 /** A version ready to store, its texts read and checked. */

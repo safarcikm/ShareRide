@@ -26,6 +26,12 @@
 > email, Google or Apple, a password, Face ID or fingerprint; a text
 > message only checks a phone number), where the texts said "a code sent
 > to your phone", and what is kept of a password and of a passkey.
+> The Terms' version 5 and the Privacy Policy's version 6 (2026-11-29),
+> not material: new rides on PuffinRide's own Facebook Page and Instagram
+> unless the driver unticks it
+> ([spec 38](../../specs/2026-11-29-new-rides-on-our-facebook-and-instagram.md#7-privacy-and-safety)),
+> what is posted and never posted, where to turn it off, Meta Platforms
+> Ireland as a controller of its own, and the licence in 13.2.
 > A test holds the newest texts to the names the app gives its pages
 > and to the ways its sign-in screen offers
 > (`apps/api/src/legal-places.test.ts`). The published Privacy Policy

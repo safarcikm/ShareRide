@@ -8,7 +8,9 @@
 > 2026-11-27 (as in published version 4); what is kept of a password and
 > of Face ID or fingerprint, which codes come by email and by SMS, and
 > what of a sign-in stays on the device, on 2026-11-28 (as in published
-> version 5). Periods marked "to confirm" are
+> version 5); new rides on PuffinRide's Facebook Page and Instagram, and
+> Meta as a controller of its own, on 2026-11-29 ([spec 38](../../specs/2026-11-29-new-rides-on-our-facebook-and-instagram.md),
+> as in published version 6). Periods marked "to confirm" are
 > still to be set with the lawyer. See the [README](README.md).
 
 **Last updated:** [date of publication]
@@ -75,6 +77,14 @@ so the number cannot be used to sign up again.
   passenger see each other's profile, the exact meeting details and the car's
   number plate, and can message each other. On a women-only trip, the people
   on it can see that you booked it.
+- **PuffinRide's Facebook Page and Instagram:** unless you untick it when
+  you publish, we post your trip's route, meeting points, day and time, with
+  a link to it, on PuffinRide's Facebook Page and as a story on
+  PuffinRide's Instagram, never your name, photo, car or prices. Meta shows
+  them to anyone, under its own privacy policy. You can turn it off for a
+  trip at any time in Share this ride; we then remove the Facebook post,
+  and the Instagram story ends within 24 hours. Basis: our legitimate
+  interest in making trips known to passengers.
 - **Nobody else** sees your phone number, email address, payments or the
   messages in your conversations.
 - **PuffinRide's operator** can see what the service needs to run it and keep
@@ -116,6 +126,14 @@ own terms, we give Apple or Google your email address to invite you, and
 they show us how the test version works for you: installs, crashes, your
 phone's model and system, and the feedback you send, with any screenshot
 you add.
+
+If a trip of yours goes on PuffinRide's Facebook Page and Instagram
+(section 4), Meta Platforms Ireland gets its route, meeting points, day and
+time, the link and the story's picture, and shows them under its own terms
+and privacy policy. Meta is not our service provider: it decides itself how
+it uses what is posted on its services. For what Meta learns about people
+who look at our Page, Meta and PuffinRide are joint controllers under
+Meta's Page Insights Controller Addendum.
 
 We share data with the police or other authorities only when the law
 requires it, or to protect someone's life or safety.

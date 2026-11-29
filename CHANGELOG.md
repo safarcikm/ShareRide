@@ -1744,6 +1744,13 @@ releases follow [Semantic Versioning](https://semver.org/).
   stands, a switch while it can still change, "See it on Facebook" once
   it is posted, and what becomes of each post when it is taken off.
   Pictures in `docs/specs/images/new-rides-on-our-pages/`.
+- Privacy Policy version 6 and Terms of Service version 5, in Icelandic
+  and English, not material (spec 38, 7): unless the driver unticks it,
+  a trip's route, meeting points, day and time go on PuffinRide's Facebook
+  Page and Instagram, never the driver's name, photo, car or prices; it is
+  turned off in Share this ride; Meta Platforms Ireland is a controller of
+  its own, with the Page Insights joint controllership; and the licence in
+  13.2 covers it. An announcement is kept for when there are real members.
 
 ### Fixed
 

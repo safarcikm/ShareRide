@@ -199,6 +199,12 @@ The announcement for those four versions was not sent: Martin made the
 changes quietly on 2026-11-28, as PuffinRide had no real users yet. From the
 first member on, a changed text gets its announcement.
 
+The Terms' version 5 and the Privacy Policy's version 6 (2026-11-29) say
+that new rides go on PuffinRide's own Facebook Page and Instagram unless
+the driver unticks it ([spec 38](../specs/2026-11-29-new-rides-on-our-facebook-and-instagram.md)).
+Release them before turning either Pages switch on. If PuffinRide has real
+members by then, send the announcement kept for them.
+
 ## Roll back
 
 1. Open `puffinride-api`, **Deploys**, find the last good deploy and choose
