@@ -1,6 +1,6 @@
 # 0058. Post new rides on our own Facebook Page and Instagram through Meta's Graph API
 
-- **Status:** Proposed
+- **Status:** Accepted (Martin, 2026-11-29)
 - **Date:** 2026-11-29
 - **Deciders:** Martin
 - **Related:** [spec 38](../specs/2026-11-29-new-rides-on-our-facebook-and-instagram.md);

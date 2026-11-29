@@ -1,9 +1,10 @@
 # Spec 38: New rides on PuffinRide's Facebook Page and Instagram
 
-**Owner:** Martin · **Date:** 2026-11-29 · **Status:** Proposed
-(2026-11-29): Martin asked for it; what Meta allows and the plan in 1.2
-were put to him in the thread, and he chose how drivers say no (1.3). The
-rest are working choices he can change.
+**Owner:** Martin · **Date:** 2026-11-29 · **Status:** Approved
+(Martin, 2026-11-29 14:21 UTC: "Ok approved"): Martin asked for it; what
+Meta allows and the plan in 1.2 were put to him in the thread, he chose
+how drivers say no (1.3) and how a story leads to its ride (3.4), and he
+approved the rest as written.
 
 Features: C1 (post a trip), C5 (manage my trips), H4 (operator settings)
 ([features](../product/features.md)). Builds on
