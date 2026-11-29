@@ -1323,6 +1323,11 @@ export const is = {
   "shareRide.post.offer": "Býð far: {route}",
   "shareRide.post.book": "Bókaðu sæti á PuffinRide:",
   "shareRide.post.ask": "Óskaðu eftir sæti á PuffinRide:",
+  // A ride on PuffinRide's own Facebook Page (spec 38, 3.3): written for
+  // PuffinRide, not the driver; the last line has both languages.
+  "pages.post.offer": "Far í boði: {route}",
+  "pages.post.book": "Bókaðu sæti · Book a seat 👇",
+  "pages.post.ask": "Óskaðu eftir sæti · Ask for a seat 👇",
   "shareRide.story": "Story á Instagram",
   "shareRide.storyHint":
     "Mynd af ferðinni í story. Instagram tekur ekki hlekki í færslum, svo bættu hlekknum við með hlekkjalímmiða.",

@@ -1311,6 +1311,11 @@ export const en = {
   "shareRide.post.offer": "Offering a ride: {route}",
   "shareRide.post.book": "Book a seat on PuffinRide:",
   "shareRide.post.ask": "Ask for a seat on PuffinRide:",
+  // A ride on PuffinRide's own Facebook Page (spec 38, 3.3): written for
+  // PuffinRide, not the driver; the last line has both languages.
+  "pages.post.offer": "Ride on offer: {route}",
+  "pages.post.book": "Bókaðu sæti · Book a seat 👇",
+  "pages.post.ask": "Óskaðu eftir sæti · Ask for a seat 👇",
   "shareRide.story": "Story on Instagram",
   "shareRide.storyHint":
     "A picture of your ride for your story. Instagram doesn't take links in posts, so add the link with a link sticker.",

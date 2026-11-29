@@ -1,11 +1,5 @@
 import type { MyTrip } from "@shareride/contracts";
-import {
-  capitalised,
-  createTranslator,
-  formatClock,
-  formatDay,
-  type Locale,
-} from "@shareride/i18n";
+import { createTranslator, rideLines, type Locale } from "@shareride/i18n";
 
 /** A driver's post about a trip, in one language (spec 28, 3.4). */
 export interface PostText {
@@ -28,18 +22,15 @@ export function postText(trip: MyTrip, locale: Locale, url: string): PostText {
   const t = createTranslator(locale);
   const names = trip.stops.map((stop) => stop.meetingPoint.name[locale]);
   const route = t("search.route", { from: names[0] ?? "", to: names.at(-1) ?? "" });
-  const between = names.slice(1, -1);
-  const departure = trip.departsAt === null ? null : new Date(trip.departsAt);
-  const lines = [
-    t("shareRide.post.offer", { route }),
-    departure === null
-      ? null
-      : capitalised(
-          t("trip.mine.when", { day: formatDay(departure, locale), time: formatClock(departure) }),
-          locale,
-        ),
-    between.length === 0 ? null : t("seo.tripStops", { stops: between.join(", ") }),
-  ].filter((line) => line !== null);
+  const lines = rideLines(
+    {
+      stopNames: trip.stops.map((stop) => stop.meetingPoint.name),
+      departsAt: trip.departsAt === null ? null : new Date(trip.departsAt),
+      bookingMode: trip.bookingMode,
+    },
+    locale,
+    "driver",
+  );
   const book = t(trip.bookingMode === "approval" ? "shareRide.post.ask" : "shareRide.post.book");
   return {
     text: [...lines, `${book} ${url}`].join("\n"),
