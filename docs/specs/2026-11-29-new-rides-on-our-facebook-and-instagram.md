@@ -209,11 +209,19 @@ Bókaðu sæti · Book a seat 👇
 - The picture is spec 28's story picture (3.5) in Icelandic, as a JPEG
   (quality 90): the route, the day and time, the stops and the scene, with
   "Laus sæti" while the ride can be booked.
-- **The address**, since a story made by an app cannot have a link
-  sticker: the story picture gets "puffinride.is" under the day and time,
-  in the words' area (out of the top 270 and bottom 340 pixels). Every
-  story picture gets it, the driver's own too, where it does no harm next
-  to their sticker.
+- **Link in bio**, since a story made by an app cannot have a link
+  sticker and words on a story cannot be tapped: the automatic story's
+  picture says "Hlekkur í prófíl" (Link in bio) and "puffinride.is" under
+  the day and time, in the words' area (out of the top 270 and bottom 340
+  pixels). PuffinRide's Instagram bio links to All rides
+  (`https://puffinride.is/rides`, spec 4, 3.8), so a viewer taps the
+  account's name, then the link (10). The driver's own story picture
+  (spec 28, 3.5) gets only "puffinride.is", as it takes a sticker.
+  Martin, asked how a story links to its ride, said "Should be
+  streamlined" (2026-11-29 14:10 UTC), read as the fully automatic way;
+  the other ways put to him were posting each story himself with a
+  sticker, and the link sent back in a message to whoever replies (which
+  needs Meta's App Review and a verified business).
 - Its address is `/v1/trips/{id}/story.jpg?lang=is`, answering as
   `story.png` does (spec 28, 3.5), so Meta can fetch it from
   `API_ORIGIN`.
@@ -467,7 +475,8 @@ About 20 minutes, once, on a computer; the steps go in
 1. **Instagram:** in the Instagram app, Settings, Account type and tools,
    switch to a professional account and pick **Business** (not Creator),
    category Transportation service; then link it to the PuffinRide
-   Facebook Page (Meta Business Suite, Settings, Linked accounts).
+   Facebook Page (Meta Business Suite, Settings, Linked accounts). In Edit
+   profile, set the bio's link to `https://puffinride.is/rides` (3.4).
 2. **Meta developer app:** at developers.facebook.com, with his own
    Facebook login, create an app of type Business named PuffinRide, with
    the Pages and Instagram use cases; privacy policy
