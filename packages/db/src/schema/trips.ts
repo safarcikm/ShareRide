@@ -5,6 +5,7 @@ import {
   luggageOptions,
   noteMaxLength,
   overruleNoteMaxLength,
+  pageNetworks,
   petOptions,
   smokingOptions,
   tripCancelReasons,
@@ -95,6 +96,20 @@ export const trips = pgTable(
     overruleNote: text().notNull().default(""),
     /** Made by the seed for local and staging (sample trips). */
     sample: boolean().notNull().default(false),
+    /**
+     * The networks its driver chose to have it posted on, PuffinRide's
+     * Facebook Page and Instagram (spec 38, 3.2): set at publishing, changed
+     * by Share this ride's switch. Empty for none, and for a trip from before.
+     */
+    postOnPages: text()
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    /**
+     * When its driver turned posting off after it went up (spec 38, 3.2,
+     * item 5): the Facebook post is removed, and it is not posted again.
+     */
+    pagesTakenOffAt: at(),
     ...timestamps,
   },
   (table) => [
@@ -134,6 +149,10 @@ export const trips = pgTable(
     check(
       "trips_published_check",
       sql`${table.status} = 'draft' or (${table.vehicleId} is not null and ${table.departsAt} is not null and ${table.publishedAt} is not null)`,
+    ),
+    check(
+      "trips_post_on_pages_check",
+      sql`${table.postOnPages} <@ array[${sql.raw(pageNetworks.map((network) => `'${network}'`).join(", "))}]::text[]`,
     ),
     index("trips_driver_index").on(table.driverId, table.status),
     index("trips_departs_index").on(table.status, table.departsAt),

@@ -36,6 +36,8 @@ export const is = {
   "seo.tripStops": "Mótsstaðir á leiðinni: {stops}",
   "seo.tripMoreStops": "{stops} og {count} til viðbótar",
   "seo.tripFreeSeats": "Laus sæti",
+  "seo.storySite": "puffinride.is",
+  "seo.storyLinkInBio": "Hlekkur í prófíl",
   "seo.cookiesDescription":
     "Hvað vefur PuffinRide geymir í tækinu þínu, og val þitt um Google Analytics.",
   "carpool.title": "Samferða um Ísland",

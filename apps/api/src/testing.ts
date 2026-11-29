@@ -11,7 +11,7 @@ import {
 import { pingDatabase, schema, type DatabaseConnection } from "@shareride/db";
 import { seedDraftLegalDocuments } from "@shareride/db/seed";
 import { freshTestDatabase } from "@shareride/db/testing";
-import { operatorRole, type SettingKey } from "@shareride/domain";
+import { operatorRole, type PageNetwork, type SettingKey } from "@shareride/domain";
 import { eq } from "drizzle-orm";
 import { createApp, type FeatureDependencies } from "./app.ts";
 import { createLogger } from "./logger.ts";
@@ -108,7 +108,12 @@ export const testApiOrigin = "http://api.test";
 let numbers = 0;
 let addresses = 0;
 
-export async function startTestApi(): Promise<TestApi> {
+export interface TestApiOptions {
+  /** The networks whose Meta IDs the server has (spec 38); none by default. */
+  readonly pagesConfigured?: Readonly<Record<PageNetwork, boolean>>;
+}
+
+export async function startTestApi(options: TestApiOptions = {}): Promise<TestApi> {
   const connection = await freshTestDatabase();
   let now = new Date("2026-11-13T12:00:00.000Z");
   await seedDraftLegalDocuments(connection.db, new Date("2026-11-01T00:00:00.000Z"));
@@ -169,6 +174,7 @@ export async function startTestApi(): Promise<TestApi> {
     logger,
     checkDatabase: () => pingDatabase(connection.pool),
     features,
+    ...(options.pagesConfigured === undefined ? {} : { pagesConfigured: options.pagesConfigured }),
   });
 
   const api: TestApi = {

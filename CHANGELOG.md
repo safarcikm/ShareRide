@@ -1713,6 +1713,16 @@ releases follow [Semantic Versioning](https://semver.org/).
   two console switches under "Facebook and Instagram", "Post new rides on
   Facebook" (`post_rides_facebook`) and "Post new rides on Instagram"
   (`post_rides_instagram`), both off. Nothing is posted yet.
+- New rides on PuffinRide's pages, second part (spec 38): Publish takes
+  the networks the box named (`postOnPages`; an app from before sends
+  none, so its rides are not posted), each due 15 minutes later;
+  `PUT /v1/trips/{id}/pages` turns posting on (a minute later) or off (what
+  is due is cancelled; a ride that went up is taken off for good), and a
+  trip of mine says where it stands (`pages`). Tables `page_posts` and
+  `page_posting_state`, and `trips.post_on_pages`. The story PuffinRide's
+  Instagram fetches, `/v1/trips/{id}/story.jpg`, a JPEG (`jpeg-js`) that
+  says "Hlekkur í prófíl" and "puffinride.is"; the driver's own story
+  picture now says "puffinride.is" too.
 
 ### Fixed
 

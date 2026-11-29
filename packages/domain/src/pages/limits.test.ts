@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { handOverDue, nextTryAt, pagePostTimes } from "./limits.ts";
+import { handOverDue, nextTryAt, pagePostTimes, tooLateToPost } from "./limits.ts";
 
 const now = new Date("2026-12-04T10:00:00Z");
 const minutesOn = (date: Date | null) =>
@@ -43,5 +43,14 @@ describe("handOverDue (spec 38, 3.5)", () => {
     const since = new Date("2026-12-03T10:00:00Z");
     expect(handOverDue(since, new Date("2026-12-04T09:59:00Z"))).toBe(false);
     expect(handOverDue(since, now)).toBe(true);
+  });
+});
+
+describe("tooLateToPost (R38.3)", () => {
+  it("is too late under 2 hours before the first departure, and not at 2 hours", () => {
+    const twoHours = new Date(now.getTime() + 2 * 3_600_000);
+    expect(tooLateToPost(twoHours, now)).toBe(false);
+    expect(tooLateToPost(new Date(twoHours.getTime() - 1), now)).toBe(true);
+    expect(tooLateToPost(now, now)).toBe(true);
   });
 });

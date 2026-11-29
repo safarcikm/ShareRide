@@ -15,6 +15,7 @@ import {
   operatorSignInLimitsPerAddress,
   memberPasskeyRules,
   operatorPasswordRules,
+  pageNetworksOn,
   providerSignInRules,
   ridePictureLimitsPerAddress,
   searchLimitsPerAddress,
@@ -470,6 +471,8 @@ export function createApp(dependencies: AppDependencies): OpenAPIHono<AppEnv> {
   /** What a public page shows from the database, for its text (spec 23, 3.11). */
   let contentFinderOfApp: FindContent | undefined;
   let appStoresOfSettings: ListedAppStores | undefined;
+  /** The networks whose Meta IDs this server has (spec 38, 3.6); none by default. */
+  const pagesConfigured = dependencies.pagesConfigured ?? { facebook: false, instagram: false };
   if (dependencies.features !== undefined) {
     const { features } = dependencies;
     // First: the guard covers only routes registered after it, and closes
@@ -709,6 +712,9 @@ export function createApp(dependencies: AppDependencies): OpenAPIHono<AppEnv> {
       reviewSettings: defaultReviewSettings,
       driving,
       co2Settings,
+      // The networks rides can be posted on now (spec 38, 3.6).
+      pageNetworks: async () =>
+        pageNetworksOn((await operatorSettings.current()).values, pagesConfigured),
     });
     registerDraftRoutes(app, trips, requireAuth, paused);
     registerTripChangeRoutes(
@@ -764,7 +770,7 @@ export function createApp(dependencies: AppDependencies): OpenAPIHono<AppEnv> {
       features.email !== undefined,
       memberPasskeys !== undefined,
       dependencies.oldestAppVersion ?? null,
-      dependencies.pagesConfigured,
+      pagesConfigured,
     );
     registerSettingsAdminRoutes(app, { ...features, settings: operatorSettings, requireOperator });
     registerInviteRoutes(app, {

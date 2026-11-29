@@ -36,3 +36,8 @@ export function nextTryAt(attempts: number, now: Date, removing: boolean): Date 
 export function handOverDue(failingSince: Date, now: Date): boolean {
   return now.getTime() - failingSince.getTime() >= pagePostTimes.removalHandOverHours * 60 * minute;
 }
+
+/** Whether a ride leaving at `departsAt` leaves too soon to be posted now (R38.3). */
+export function tooLateToPost(departsAt: Date, now: Date): boolean {
+  return departsAt.getTime() - now.getTime() < pagePostTimes.leadHours * 60 * minute;
+}

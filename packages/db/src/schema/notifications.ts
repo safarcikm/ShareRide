@@ -19,6 +19,7 @@ import { announcements, feedback } from "./beta.ts";
 import { privacyRequests } from "./privacy.ts";
 import { at, id, oneOf, timestamps } from "./columns.ts";
 import { meetingPoints } from "./meeting-points.ts";
+import { pagePosts } from "./pages.ts";
 import { moderationActions, reports } from "./safety.ts";
 import { tripChanges, trips } from "./trips.ts";
 import { users } from "./users.ts";
@@ -91,6 +92,8 @@ export const notifications = pgTable(
      * reason (spec 2, 3.6.4). Points are never deleted (R2.2).
      */
     meetingPointId: uuid().references(() => meetingPoints.id),
+    /** For the operator: a post on PuffinRide's pages to remove by hand (spec 38, 3.6). */
+    pagePostId: uuid().references(() => pagePosts.id, { onDelete: "cascade" }),
     uniqueKey: text().notNull(),
     ...timestamps,
   },
@@ -106,6 +109,7 @@ export const notifications = pgTable(
     index("notifications_moderation_action_index").on(table.moderationActionId),
     index("notifications_privacy_request_index").on(table.privacyRequestId),
     index("notifications_feedback_index").on(table.feedbackId),
+    index("notifications_page_post_index").on(table.pagePostId),
     // The announcements sent to a person, and an announcement's deliveries.
     index("notifications_announcement_index").on(table.announcementId, table.recipientId),
     // The clean-up finds old ones.

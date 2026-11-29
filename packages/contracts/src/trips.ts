@@ -5,6 +5,7 @@ import {
   defaultTripSettings,
   luggageOptions,
   noteMaxLength,
+  pageNetworks,
   petOptions,
   smokingOptions,
   tripCancelReasons,
@@ -15,6 +16,7 @@ import { co2RideFigureSchema } from "./co2.ts";
 import { moneySchema, timestampSchema } from "./common.ts";
 import { accountSuspendedResponse, errorResponseSchema } from "./errors.ts";
 import { dateSchema, localisedTextSchema, meetingPointSummarySchema } from "./meeting-points.ts";
+import { noTripPages, tripPagesSchema } from "./pages.ts";
 import { defineRoute } from "./route.ts";
 
 const unauthenticated = { description: "unauthenticated", schema: errorResponseSchema } as const;
@@ -330,6 +332,11 @@ export const myTripSchema = z.object({
    * from an API that does not say.
    */
   co2: co2RideFigureSchema.nullable().default(null),
+  /**
+   * Where it stands on PuffinRide's Facebook Page and Instagram (spec 38,
+   * 3.2); left out from an API that does not say.
+   */
+  pages: tripPagesSchema.default(noTripPages),
 });
 
 export type MyTrip = z.infer<typeof myTripSchema>;
@@ -444,8 +451,15 @@ export const publishTripRoute = defineRoute({
   summary: "Publish a draft",
   tags: ["trips"],
   auth: true,
-  // An empty JSON body: every POST is JSON, which keeps other sites out.
-  request: { params: tripParams, body: z.object({}) },
+  request: {
+    params: tripParams,
+    // Every POST is JSON, which keeps other sites out. An app from before
+    // spec 38 sends an empty body: its rides are not posted (R38.1).
+    body: z.object({
+      /** The networks the box named when it was left ticked (spec 38, 3.2); none when left out. */
+      postOnPages: z.array(z.enum(pageNetworks)).max(pageNetworks.length).optional(),
+    }),
+  },
   responses: {
     200: { description: "The published trip", schema: myTripSchema },
     401: unauthenticated,
@@ -459,6 +473,31 @@ export const publishTripRoute = defineRoute({
     503: {
       description:
         "distances_pending: the distances are being worked out, try again soon; trips_paused: posting trips is paused for a short while (spec 10, 3.3)",
+      ...errors,
+    },
+  },
+});
+
+/**
+ * Share this ride's switch "On PuffinRide's pages" (spec 38, 3.2, items 4
+ * and 5). On posts the ride a minute later on the networks whose switches
+ * are on; off before then cancels it, and off after posting takes it off
+ * for good: the Facebook post is removed.
+ */
+export const pagesTripRoute = defineRoute({
+  method: "put",
+  path: "/v1/trips/{id}/pages",
+  summary: "Turn posting a published trip on PuffinRide's Facebook Page and Instagram on or off",
+  tags: ["trips"],
+  auth: true,
+  request: { params: tripParams, body: z.object({ post: z.boolean() }) },
+  responses: {
+    200: { description: "The trip, with `pages` as it is now", schema: myTripSchema },
+    401: unauthenticated,
+    404: { ...errors, description: "not_found: no such trip of mine, or a draft" },
+    409: {
+      description:
+        "pages_not_changeable: the trip is not published, it was taken off after posting, it was posted, or it leaves within 2 hours",
       ...errors,
     },
   },

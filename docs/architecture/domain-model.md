@@ -354,6 +354,17 @@ detailed in [spec 13](../specs/2026-11-13-payments.md#6-data-and-api):
   for the former member, erased with the account
   ([spec 34, 3.11](../specs/2026-11-28-co2-saved.md),
   [ADR 0054](../decisions/0054-estimate-co2-saved-as-one-car-not-driven.md)).
+- `PagePost` (table `page_posts`): a ride's post on PuffinRide's Facebook
+  Page or its story on PuffinRide's Instagram, one per ride and network,
+  made at publishing for the networks the driver chose
+  (`trips.post_on_pages`): due, posted, removed, cancelled, skipped or
+  given up, with Meta's ID, the Facebook post's address, the tries and
+  Meta's last error code. A Facebook removal still owed once the trip is
+  deleted or made anonymous keeps its row with no trip.
+  `PagePostingState` is one row: whether Meta's error 190 stopped posting,
+  for which token, and the last post and problem the console shows
+  ([spec 38](../specs/2026-11-29-new-rides-on-our-facebook-and-instagram.md#6-data-and-api),
+  [ADR 0058](../decisions/0058-post-new-rides-through-metas-graph-api.md)).
 - `MemberPassword` (table `member_passwords`): a member's optional
   password, as a scrypt hash with its settings and salt, and when it was
   set; one per account, which needs a verified email
