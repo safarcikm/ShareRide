@@ -1,4 +1,4 @@
-import { pagePostTimes } from "./limits.ts";
+import { pagePostTimes, tooLateToPost } from "./limits.ts";
 import type { PageNetwork, PagePostStatus } from "./networks.ts";
 
 /**
@@ -79,9 +79,7 @@ export function pagePostStep(
   if (now < post.dueAt) return { kind: "wait" };
   if (ride === null || !ride.shown) return { kind: "skip", reason: "not_shown" };
   if (!facts.switchOn) return { kind: "skip", reason: "switch_off" };
-  if (ride.departsAt.getTime() - now.getTime() < pagePostTimes.leadHours * 3_600_000) {
-    return { kind: "skip", reason: "too_late" };
-  }
+  if (tooLateToPost(ride.departsAt, now)) return { kind: "skip", reason: "too_late" };
   if (post.network === "instagram" && facts.storiesInLastDay >= pagePostTimes.storiesPerDay) {
     return { kind: "skip", reason: "daily_limit" };
   }

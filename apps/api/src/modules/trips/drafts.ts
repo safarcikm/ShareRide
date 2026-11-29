@@ -10,6 +10,7 @@ import {
   lookUpLegs,
   noteMaxLength,
   ok,
+  pagePostTimes,
   plannedTimes,
   reviewClosesAt,
   reviewsOpenSince,
@@ -20,6 +21,7 @@ import {
   type AccountSuspended,
   type DistancesMissing,
   type MeetingPointStatus,
+  type PageNetwork,
   type PublishProblem,
   type Result,
   type TripChoices,
@@ -35,6 +37,7 @@ import type { DrivingService } from "../driving/index.ts";
 import { seatsTakenNow, takingsBookings } from "../bookings/seats.ts";
 import { countedBookingsOn, defaultCo2Settings, type Co2SettingsSource } from "../co2/figures.ts";
 import { nameOf, toSummary } from "../meeting-points/service.ts";
+import { choosePages, pagePostsOf, pagesOf, takeOff } from "../pages/choice.ts";
 import { shown } from "../privacy/hidden.ts";
 import { checkInsAt, driverCheckedInAt, shownWindow } from "../trip-day/check-ins.ts";
 import type { TripSettingsSource } from "../settings/trip-settings.ts";
@@ -93,6 +96,14 @@ export interface DeletionPending {
   readonly code: "account_deletion_pending";
 }
 
+/**
+ * Posting cannot be turned on (spec 38, 3.2): the trip is not published,
+ * was taken off after posting or posted, or leaves within 2 hours.
+ */
+export interface PagesNotChangeable {
+  readonly code: "pages_not_changeable";
+}
+
 /** A driver's drafts and publishing them (spec 3, 3.4 to 3.8, and section 4). */
 export interface TripService {
   /**
@@ -112,9 +123,11 @@ export interface TripService {
     body: TripDraftBody,
   ): Promise<Result<MyTrip, DraftInvalid | NotFound | NotDraft | DistancesMissing>>;
   remove(userId: string, tripId: string): Promise<Result<null, NotFound | NotDraft>>;
+  /** `postOnPages`: the networks the box named when left ticked (spec 38, 3.2); none from an older app. */
   publish(
     userId: string,
     tripId: string,
+    postOnPages?: readonly PageNetwork[],
   ): Promise<
     Result<
       MyTrip,
@@ -133,6 +146,16 @@ export interface TripService {
     tripId: string,
     options: { readonly reverse: boolean },
   ): Promise<Result<TripCopy, NotFound | TooFewStops>>;
+  /**
+   * Share this ride's switch "On PuffinRide's pages" (spec 38, 3.2, items 4
+   * and 5): on posts it a minute later on the networks it can go on; off
+   * cancels what is due, or takes a ride that went up off for good.
+   */
+  setPages(
+    userId: string,
+    tripId: string,
+    post: boolean,
+  ): Promise<Result<MyTrip, NotFound | PagesNotChangeable>>;
 }
 
 /** Statuses of trips that hold the driver's time (R3.7). */
@@ -165,9 +188,15 @@ export function createTripService(dependencies: {
   readonly driving: DrivingService;
   /** The CO2 value now (spec 34, 3.7); the starting value when left out. */
   readonly co2Settings?: Co2SettingsSource;
+  /**
+   * The networks rides can be posted on now: switch on and set up (spec 38,
+   * 3.6); none when left out.
+   */
+  readonly pageNetworks?: () => Promise<readonly PageNetwork[]>;
 }): TripService {
   const { db, clock, tripDaySettings, reviewSettings, driving } = dependencies;
   const co2Settings = dependencies.co2Settings ?? defaultCo2Settings;
+  const pageNetworks = dependencies.pageNetworks ?? (() => Promise.resolve([]));
 
   /** The legs for these ordered pairs, as a lookup. */
   async function legsFor(q: Queryable, pairs: readonly (readonly [string, string])[]) {
@@ -292,9 +321,11 @@ export function createTripService(dependencies: {
       takingsBookings(q, ids, now),
     ]);
     // One car not driven per booking that counts (spec 34, 3.7).
-    const [counted, { gramsPerCarKm }] = await Promise.all([
+    const [counted, { gramsPerCarKm }, posts, enabled] = await Promise.all([
       countedBookingsOn(q, ids),
       co2Settings(),
+      pagePostsOf(q, ids),
+      pageNetworks(),
     ]);
     const checkIns = await checkInsAt(
       q,
@@ -401,6 +432,12 @@ export function createTripService(dependencies: {
         co2: tripCo2(
           counted.filter((booking) => booking.tripId === row.id),
           gramsPerCarKm,
+        ),
+        pages: pagesOf(
+          posts.filter((post) => post.tripId === row.id),
+          row,
+          now,
+          enabled,
         ),
       };
     });
@@ -731,8 +768,11 @@ export function createTripService(dependencies: {
       });
     },
 
-    async publish(userId, tripId) {
+    async publish(userId, tripId, postOnPages = []) {
       const readiness = await driving.readiness(userId);
+      // Only the networks whose switch is on now (spec 38, 3.2, item 3).
+      const enabled = await pageNetworks();
+      const chosen = enabled.filter((network) => postOnPages.includes(network));
       // The values and their version together, so the trip records the
       // version its prices were worked out with (spec 10, R10.3).
       const { version: settingsVersion, settings } = await dependencies.settings.current();
@@ -833,7 +873,34 @@ export function createTripService(dependencies: {
           .where(eq(trips.id, tripId))
           .returning();
         if (published === undefined) throw new Error("The trip was not published.");
-        return ok(await presentOne(tx, published));
+        if (chosen.length === 0) return ok(await presentOne(tx, published));
+        await choosePages(tx, tripId, chosen, now, pagePostTimes.delayMinutes);
+        const [withPages] = await tx.select().from(trips).where(eq(trips.id, tripId));
+        if (withPages === undefined) throw new Error("The trip was not published.");
+        return ok(await presentOne(tx, withPages));
+      });
+    },
+
+    async setPages(userId, tripId, post) {
+      const enabled = await pageNetworks();
+      return db.transaction(async (tx) => {
+        const row = await mine(tx, userId, tripId);
+        if (row === undefined || row.status === "draft") return err({ code: "not_found" });
+        if (row.status !== "published") return err({ code: "pages_not_changeable" });
+        const now = clock();
+        if (post) {
+          const pages = pagesOf(await pagePostsOf(tx, [tripId]), row, now, enabled);
+          if (pages.state === "off") {
+            await choosePages(tx, tripId, pages.networks, now, pagePostTimes.laterMinutes);
+          } else if (pages.state !== "due") {
+            return err({ code: "pages_not_changeable" });
+          }
+        } else {
+          await takeOff(tx, tripId, now);
+        }
+        const [changed] = await tx.select().from(trips).where(eq(trips.id, tripId));
+        if (changed === undefined) throw new Error("The trip is gone.");
+        return ok(await presentOne(tx, changed));
       });
     },
 

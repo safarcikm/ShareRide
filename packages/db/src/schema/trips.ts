@@ -105,7 +105,10 @@ export const trips = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'::text[]`),
-    /** When the operator took it off PuffinRide's pages (spec 38, 3.6); it is not posted again. */
+    /**
+     * When its driver turned posting off after it went up (spec 38, 3.2,
+     * item 5): the Facebook post is removed, and it is not posted again.
+     */
     pagesTakenOffAt: at(),
     ...timestamps,
   },
