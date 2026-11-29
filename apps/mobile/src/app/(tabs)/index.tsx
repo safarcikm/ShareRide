@@ -14,8 +14,10 @@ import {
 import { useMe, useSession } from "@/auth/session";
 import { Button } from "@/components/button";
 import { BetaLabel } from "@/beta/config";
+import { panelCarFromEdge } from "@/banner/scene-layers";
 import { sceneTop } from "@/banner/season-looks";
 import { useBanner } from "@/banner/use-banner";
+import { ladRoom } from "@/banner/yule";
 import { Card } from "@/components/card";
 import { Columns } from "@/components/columns";
 import { Grid } from "@/components/grid";
@@ -26,6 +28,7 @@ import { LanguageSwitch } from "@/components/language-switch";
 import { Logo } from "@/components/logo";
 import { carHeight, IcelandPanel, IcelandScene, PuffinsInCar } from "@/components/puffin-scenes";
 import { Screen, useWideScreen } from "@/components/screen";
+import { Tag } from "@/components/tag";
 import { Body, Heading, Title } from "@/components/text";
 import { offerRide } from "@/drive/offer-ride";
 import { useLanguage } from "@/i18n/language";
@@ -41,7 +44,7 @@ import { useRides } from "@/my-rides/use-rides";
 import { FindMap } from "@/search/find-map";
 import { ResultTicket } from "@/search/result-ticket";
 import { openSearch, useRouteSearch } from "@/search/route-search";
-import { roomProps, useArrival } from "@/theme/motion";
+import { roomProps, useArrival, useDriving } from "@/theme/motion";
 import { controlOutline, minTouchTarget, sizes, spacing, typography } from "@/theme/tokens";
 import { usePalette } from "@/theme/use-palette";
 
@@ -60,7 +63,10 @@ const shownRidesWide = 6;
 const sceneBand = minTouchTarget + spacing.lg + carHeight(sizes.sceneCar);
 
 /** How far the car on a wide page's scene stands from the panel's right edge. */
-const carFromEdge = spacing.xxl * 2;
+const carFromEdge = panelCarFromEdge;
+
+/** The car's room on a wide page: the car, its gap from the edge and before it. */
+const carRoomWidth = carFromEdge + sizes.sceneCarWide + spacing.lg;
 
 /** The search row's card down to the middle of its fields: the panel ends there. */
 const searchRowTop =
@@ -156,16 +162,40 @@ function FrontPage() {
   // Each grows with what it is measured to hold.
   const { width: windowWidth } = useWindowDimensions();
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
-  // The scene in the season of the day in Iceland (spec 36, 3.1).
-  const { season } = useBanner(at);
+  // The scene in the season of the day in Iceland, and dressed for a
+  // festive day unless the console has turned them off (spec 36, 3.1 to 3.8).
+  const { season, day, yule } = useBanner(at);
+  // On a night a Yule Lad comes, a wide page's room for the car grows to
+  // the left, for him to stand beside it, clear of the words (spec 36, 3.11).
+  const sceneRoom = carRoomWidth + (yule === null || yule.lad === null ? 0 : ladRoom);
   const [band, setBand] = useState(sceneBand);
   const [line, setLine] = useState<number>(sizes.sceneLine);
   // The car arrives the first time Find shows on the website (spec 33, 3.2).
-  const arriving = useArrival();
+  const arrival = useArrival();
+  const driving = useDriving(arrival);
+  // The day's or season's moment plays with it, for the look Find opened
+  // with (spec 36, 3.6): when the first read of the console's settings
+  // turns the day off (3.8), the moment stops there and the season's does
+  // not start late. Without its moment the arrival ends with the car.
+  const look = `${season} ${String(day)}`;
+  const [opened] = useState(look);
+  const playing = arrival && look === opened;
+  const arriving = playing || driving;
   // Someone signed in is greeted by name (spec 31, 3.5); what PuffinRide
   // is, is said to someone new, and until the account has a first name.
   const firstName = me?.firstName ?? null;
-  const titles =
+  // On a festive day a greeting stands above the title (spec 36, 3.7):
+  // centred over a centred title, at the start over one at the left.
+  const greeting =
+    day === null ? null : (
+      <View
+        testID="greeting"
+        style={[styles.greeting, !wide && firstName === null && styles.greetingCentred]}
+      >
+        <Tag kind="positive" label={t(`home.greeting.${day}`)} />
+      </View>
+    );
+  const name =
     firstName === null ? (
       <>
         <Title large={wide} align={wide ? "start" : "center"}>
@@ -180,20 +210,28 @@ function FrontPage() {
         {t("home.hi", { name: firstName })}
       </Title>
     );
+  const titles = (
+    <>
+      {greeting}
+      {name}
+    </>
+  );
   const title = wide ? (
     <View
       testID="title-line"
       onLayout={(event) => {
         setLine(event.nativeEvent.layout.height);
       }}
-      style={styles.introScene}
+      style={[styles.introScene, { paddingRight: sceneRoom }]}
     >
       <View style={styles.intro}>{titles}</View>
       {/* The car's room, which the title keeps free: on the website the car
           arrives out of its left edge, never under the words (spec 33, 3.2). */}
-      <View testID="car-room" {...roomProps(arriving)} style={styles.carRoom}>
+      <View testID="car-room" {...roomProps(driving)} style={styles.carRoom}>
         <View testID="car-on-hills" style={styles.carOnHills}>
           <PuffinsInCar
+            day={day}
+            season={season}
             width={sizes.sceneCarWide}
             arriveFrom={arriving ? -(sizes.sceneCarWide + spacing.lg) : null}
           />
@@ -241,9 +279,12 @@ function FrontPage() {
           <View style={styles.panelRoom}>
             <IcelandPanel
               season={season}
+              day={day}
               height={line + spacing.md + searchRowTop}
               ground={line + spacing.sm}
-              room={carFromEdge + sizes.sceneCarWide + spacing.lg}
+              yule={yule}
+              room={sceneRoom}
+              playing={playing}
             />
           </View>
         }
@@ -303,7 +344,16 @@ function FrontPage() {
       refresh={refresh}
       refreshAsked={refreshAsked}
       backdrop={
-        <IcelandScene season={season} width={windowWidth} height={spacing.md + band + spacing.sm} />
+        <IcelandScene
+          season={season}
+          day={day}
+          yule={yule}
+          width={windowWidth}
+          height={spacing.md + band + spacing.sm}
+          // The name's row ends above the gap and the car: lower with large text.
+          nameRowBottom={spacing.md + band - (sceneBand - minTouchTarget)}
+          playing={playing}
+        />
       }
       topColour={sceneTop(season, scheme)}
     >
@@ -334,6 +384,8 @@ function FrontPage() {
         </View>
         {/* On the website it drives in from beyond the left edge (spec 33, 3.2). */}
         <PuffinsInCar
+          day={day}
+          season={season}
           width={sizes.sceneCar}
           arriveFrom={arriving ? -(windowWidth + sizes.sceneCar) / 2 - spacing.sm : null}
         />
@@ -629,14 +681,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     minHeight: sizes.sceneLine,
     paddingLeft: spacing.xl,
-    paddingRight: carFromEdge + sizes.sceneCarWide + spacing.lg,
   },
   carRoom: {
     position: "absolute",
     top: 0,
     right: 0,
     bottom: -(spacing.sm + spacing.xs),
-    width: carFromEdge + sizes.sceneCarWide + spacing.lg,
+    width: carRoomWidth,
     pointerEvents: "none",
   },
   carOnHills: { position: "absolute", right: carFromEdge, bottom: 0 },
@@ -644,6 +695,9 @@ const styles = StyleSheet.create({
   // text's own colour: on a wide page it stands on the mountains, where the
   // muted one is too faint.
   intro: { flexShrink: 1, gap: spacing.xs },
+  // The greeting's tag keeps its own width, in a row of its own.
+  greeting: { flexDirection: "row", justifyContent: "flex-start" },
+  greetingCentred: { justifyContent: "center" },
   // On a phone both texts stretch across the screen, centred within it.
   introText: { textAlign: "center" },
   // Where the page's own room is, so the panel lines up with the page.

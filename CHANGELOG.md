@@ -1634,6 +1634,14 @@ releases follow [Semantic Versioning](https://semver.org/).
   `socialProfiles` in `@shareride/i18n`, for the app and the server.
 - `marketing/search/`: Martin's Search Console steps for our name, and
   honest places to be mentioned and linked from.
+- Every public page can be read without the app (spec 23, 3.11; R23.9):
+  Find, the meeting points, each meeting point and place, the legal
+  documents and Cookies now have their screen's own text in the first
+  answer, as Carpool in Iceland, About and Delete your account did, each
+  ending with the footer's links and a line that finding, offering and
+  booking rides needs JavaScript, in place of Expo's "You need to enable
+  JavaScript to run this app." No ride is in it: rides name their drivers
+  (decision 13, Martin). The texts are in `apps/api/src/page-text.ts`.
 - The iPhone app offers no Google sign-in until Sign in with Apple comes
   (spec 32, 3.3; R32.5), as Apple's guideline 4.8 asks: the domain's
   `providersOffered` leaves Google out on iOS unless Apple is on too. Step 1
@@ -1677,6 +1685,28 @@ releases follow [Semantic Versioning](https://semver.org/).
   minutes later, and the hourly clean-up drops one still queued after 7
   days. No token is logged, returned or exported. Links made before this
   have no token until their next Apple sign-in.
+- The front page's banner through the year (spec 36, ADR 0057): the
+  Iceland scene in Clear day's colours and in the season of the day in
+  Iceland (snow and the northern lights in winter, flowers in spring,
+  lupines and the sun in summer, heather in autumn), and on thirteen
+  festive days the car and the scene dressed for the day (a tree at
+  Christmas, fireworks at New Year, an egg at Easter, flags on National
+  Day, …) with a greeting above the title. On the website each season's
+  and day's moment plays once with the car's arrival and is over within
+  3.5 seconds: snow falls, leaves blow, two puffins fly past, the
+  fireworks go up; then the day's look stands still, and with reduce
+  motion on it does from the start. A console switch, "Festive days on the
+  front page" (`festive_days`, on), shows only the seasons when off, and
+  `?day=YYYY-MM-DD` on the website shows any date's banner. The phone apps
+  show the seasons and days standing still.
+- The Yule Lads and Jólakötturinn on the Christmas banner (spec 36, 3.11),
+  as Martin asked: from 12 to 24 December a Yule Lad a night, in the order
+  of Jóhannes úr Kötlum's poem, stands behind the hill with what he is
+  after (a lamb, a pan, a door, a candle, …), the ones who came before
+  peeking over the back hill; from Christmas Eve to 6 January the giant
+  Yule Cat stands over the farmhouse, alone after the 24th and beside New
+  Year's fireworks. On the website the Lad pops up as the car stops and
+  the cat swishes his tail and blinks.
 
 ### Fixed
 
