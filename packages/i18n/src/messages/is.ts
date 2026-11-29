@@ -1330,6 +1330,12 @@ export const is = {
   "pages.post.offer": "Far í boði: {route}",
   "pages.post.book": "Bókaðu sæti · Book a seat 👇",
   "pages.post.ask": "Óskaðu eftir sæti · Ask for a seat 👇",
+  // The box above Publish ride (spec 38, 3.2): the networks whose switch is on.
+  "pages.box": "Birta hana líka á Facebook og Instagram PuffinRide",
+  "pages.boxFacebook": "Birta hana líka á Facebook PuffinRide",
+  "pages.boxInstagram": "Birta hana líka á Instagram PuffinRide",
+  "pages.boxHint":
+    "Aðeins leiðin, dagurinn og tíminn, með hlekk. Aldrei nafnið þitt, mynd, bíll eða verð.",
   "shareRide.story": "Story á Instagram",
   "shareRide.storyHint":
     "Mynd af ferðinni í story. Instagram tekur ekki hlekki í færslum, svo bættu hlekknum við með hlekkjalímmiða.",

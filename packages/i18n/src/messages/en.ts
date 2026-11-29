@@ -1318,6 +1318,12 @@ export const en = {
   "pages.post.offer": "Ride on offer: {route}",
   "pages.post.book": "Bókaðu sæti · Book a seat 👇",
   "pages.post.ask": "Óskaðu eftir sæti · Ask for a seat 👇",
+  // The box above Publish ride (spec 38, 3.2): the networks whose switch is on.
+  "pages.box": "Also post it on PuffinRide's Facebook and Instagram",
+  "pages.boxFacebook": "Also post it on PuffinRide's Facebook",
+  "pages.boxInstagram": "Also post it on PuffinRide's Instagram",
+  "pages.boxHint":
+    "Only the route, the day and the time, with a link. Never your name, photo, car or price.",
   "shareRide.story": "Story on Instagram",
   "shareRide.storyHint":
     "A picture of your ride for your story. Instagram doesn't take links in posts, so add the link with a link sticker.",
