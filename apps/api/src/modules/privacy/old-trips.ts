@@ -232,13 +232,14 @@ async function anonymiseTrip(
     // What its rides saved stays in its people's CO2 totals (spec 34, 3.11).
     await carryCo2(tx, tripId, now);
     // Its posts on PuffinRide's pages: a Facebook post still owed a removal
-    // stays, no longer saying which trip it was (spec 38, 6); the others,
-    // removed, ended stories or never posted, owe nothing.
+    // stays, no longer saying which trip it was, nor the hash of its words
+    // (spec 38, 6); the others, removed, ended stories or never posted, owe
+    // nothing.
     const owedRemoval = and(eq(pagePosts.network, "facebook"), eq(pagePosts.status, "posted"));
     await tx.delete(pagePosts).where(and(eq(pagePosts.tripId, tripId), not(owedRemoval as SQL)));
     await tx
       .update(pagePosts)
-      .set({ tripId: null, updatedAt: now })
+      .set({ tripId: null, wordsHash: null, updatedAt: now })
       .where(eq(pagePosts.tripId, tripId));
 
     const [named] = await tx

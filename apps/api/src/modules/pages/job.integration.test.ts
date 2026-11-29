@@ -1,7 +1,7 @@
 import { schema } from "@shareride/db";
 import { seedSampleMeetingPoints } from "@shareride/db/seed";
 import type { PageNetwork } from "@shareride/domain";
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createLogger } from "../../logger.ts";
 import {
@@ -11,7 +11,7 @@ import {
 } from "../../platform/page-publisher-fake.ts";
 import { PagePublishError } from "../../platform/page-publisher.ts";
 import { startTestApi, testApiOrigin, testWebAppUrl, type TestApi } from "../../testing.ts";
-import { takeOff } from "./choice.ts";
+import { choosePages, takeOff } from "./choice.ts";
 import { createPagePostingJob } from "./job.ts";
 import { publishedRide } from "./testing.ts";
 
@@ -24,7 +24,7 @@ let meta: FakePagePublisher;
 let switches: PageNetwork[];
 let reports: { error: unknown; tags: Readonly<Record<string, string>> }[];
 
-const { pagePosts, pagePostingState, trips, tripStops } = schema;
+const { pagePosts, pagePostingState, segments, trips, tripStops, users } = schema;
 const minute = 60;
 
 function job(tokenFingerprint = "token-a") {
@@ -86,6 +86,26 @@ async function untilNextTry(tripId: string, network: PageNetwork = "facebook") {
   const row = (await rowsOf(tripId))[network];
   if (row?.nextTryAt === null || row?.nextTryAt === undefined) throw new Error("no next try");
   api.advance(Math.max(0, (row.nextTryAt.getTime() - api.now().getTime()) / 1000));
+}
+
+/** Meta's answer lost on the way back: it may have done what it was asked. */
+const lostAnswer = () =>
+  new PagePublishError("Meta did not answer", { code: null, type: "no_answer", maybeDone: true });
+
+/** Moves the ride an hour later, its stops with it. */
+async function moveDeparture(tripId: string) {
+  const hour = sql`interval '1 hour'`;
+  await api.connection.db
+    .update(trips)
+    .set({
+      departsAt: sql`${trips.departsAt} + ${hour}`,
+      arrivesAt: sql`${trips.arrivesAt} + ${hour}`,
+    })
+    .where(eq(trips.id, tripId));
+  await api.connection.db
+    .update(tripStops)
+    .set({ plannedAt: sql`${tripStops.plannedAt} + ${hour}` })
+    .where(eq(tripStops.tripId, tripId));
 }
 
 const count = (method: keyof FakePagePublisher) =>
@@ -178,6 +198,105 @@ describe("posting rides on PuffinRide's pages (spec 38)", () => {
       attempts: 0,
       nextTryAt: null,
     });
+  });
+
+  it("looks for the post a lost answer made once the driver turned posting off, and removes it", async () => {
+    const { tripId } = await published(["facebook"]);
+    api.advance(15 * minute);
+    meta.failNext("postToPage", lostAnswer(), { afterDoing: true });
+    await job().runOnce();
+    expect(meta.pagePosts.size).toBe(1);
+
+    await api.connection.db.transaction((tx) => takeOff(tx, tripId, api.now()));
+    api.advance(minute);
+    await job().runOnce();
+    api.advance(minute);
+    await job().runOnce();
+
+    expect(meta.pagePosts.size).toBe(0);
+    expect((await rowsOf(tripId)).facebook).toMatchObject({ status: "removed" });
+    const [trip] = await api.connection.db
+      .select({ pagesTakenOffAt: trips.pagesTakenOffAt })
+      .from(trips)
+      .where(eq(trips.id, tripId));
+    // It went up after all: Share this ride says it was taken off.
+    expect(trip?.pagesTakenOffAt).toEqual(expect.any(Date));
+  });
+
+  it("turned on again after a lost answer, looks for the post before posting", async () => {
+    const { tripId } = await published(["facebook"]);
+    api.advance(15 * minute);
+    meta.failNext("postToPage", lostAnswer(), { afterDoing: true });
+    await job().runOnce();
+
+    await api.connection.db.transaction(async (tx) => {
+      await takeOff(tx, tripId, api.now());
+      await choosePages(tx, tripId, ["facebook"], api.now(), 1);
+    });
+    api.advance(2 * minute);
+    await job().runOnce();
+
+    expect(count("postToPage")).toBe(1);
+    expect(meta.pagePosts.size).toBe(1);
+    expect((await rowsOf(tripId)).facebook?.status).toBe("posted");
+  });
+
+  it("skips a ride with no free seat left when it is due (Review Focus 1)", async () => {
+    const full = await published(["facebook"]);
+    const oneFree = await published(["facebook"]);
+    await api.connection.db
+      .update(segments)
+      .set({ occupancy: sql`${segments.capacity}` })
+      .where(eq(segments.tripId, full.tripId));
+    // Full on its first stretch only: a seat is still free further on.
+    await api.connection.db
+      .update(segments)
+      .set({ occupancy: sql`${segments.capacity}` })
+      .where(and(eq(segments.tripId, oneFree.tripId), eq(segments.position, 0)));
+    api.advance(15 * minute);
+
+    expect(await job().runOnce()).toMatchObject({ posted: 1, skipped: 1 });
+    expect((await rowsOf(full.tripId)).facebook?.status).toBe("skipped");
+    expect((await rowsOf(oneFree.tripId)).facebook?.status).toBe("posted");
+  });
+
+  it("removes the Facebook post when its driver is suspended or is deleting their account", async () => {
+    const suspended = await published(["facebook"]);
+    const deleting = await published(["facebook"]);
+    api.advance(15 * minute);
+    await job().runOnce();
+    expect(meta.pagePosts.size).toBe(2);
+
+    await api.connection.db
+      .update(users)
+      .set({ status: "suspended", suspendedUntil: null })
+      .where(eq(users.id, suspended.userId));
+    await api.connection.db
+      .update(users)
+      .set({ deleteAfter: new Date(api.now().getTime() + 30 * 24 * 3600 * 1000) })
+      .where(eq(users.id, deleting.userId));
+    api.advance(minute);
+
+    expect(await job().runOnce()).toMatchObject({ removed: 2 });
+    expect(meta.pagePosts.size).toBe(0);
+  });
+
+  it("keeps a post Meta refused a change of with code 100, unless Meta says it is gone", async () => {
+    const { tripId } = await published(["facebook"]);
+    api.advance(15 * minute);
+    await job().runOnce();
+    await moveDeparture(tripId);
+    meta.failNext("changePagePost", metaRefusal(100));
+    api.advance(minute);
+
+    expect(await job().runOnce()).toMatchObject({ changed: 0, failed: 1 });
+    expect((await rowsOf(tripId)).facebook).toMatchObject({ status: "posted", attempts: 1 });
+
+    // Still tracked: the ride's cancelling removes it.
+    await cancel(tripId);
+    await untilNextTry(tripId);
+    expect(await job().runOnce()).toMatchObject({ removed: 1 });
+    expect(meta.pagePosts.size).toBe(0);
   });
 
   it("changes the Facebook post when the departure moves", async () => {

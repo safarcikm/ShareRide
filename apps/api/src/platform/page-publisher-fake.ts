@@ -83,6 +83,7 @@ export function createFakePagePublisher(): FakePagePublisher {
         if (post === undefined) {
           throw new PagePublishError("Meta refused (100/GraphMethodException)", {
             code: 100,
+            subcode: 33,
             type: "GraphMethodException",
             maybeDone: false,
           });

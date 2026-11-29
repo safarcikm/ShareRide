@@ -200,6 +200,33 @@ export async function postTripToSelfoss(
   /** The driver has posted before: their photo, car and licence are in place. */
   ready = false,
 ) {
+  await checkTripToSelfoss(page, departure, skip);
+  if (ready) return publish(page);
+  await addPhotoBeforePublishing(page);
+  await page.getByRole("button", { name: "Add a car" }).click();
+  await page.getByLabel("Make").fill("Toyota");
+  await page.getByLabel("Model").fill("Yaris");
+  await page.getByRole("radio", { name: "White" }).click();
+  await page.getByRole("button", { name: "Save car" }).click();
+  await page.getByRole("button", { name: "Confirm your licence" }).click();
+  await page
+    .getByRole("checkbox", {
+      name: "I declare that I hold a valid driving licence for the cars I drive on PuffinRide",
+    })
+    .click();
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  return publish(page);
+}
+
+/**
+ * Offers a ride from Mjódd to Selfoss tomorrow, leaving at `departure`,
+ * without the stops named in `skip`, as far as Check and publish.
+ */
+export async function checkTripToSelfoss(
+  page: Page,
+  departure: string,
+  skip: readonly string[] = [],
+) {
   const choose = async (end: "From" | "To", typed: string, card: RegExp) => {
     await page.getByRole("button", { name: new RegExp(`^${end}: `) }).click();
     await page.getByLabel(end, { exact: true }).fill(typed);
@@ -218,21 +245,6 @@ export async function postTripToSelfoss(
   await page.getByRole("button", { name: "Choose seats" }).click();
   await page.getByRole("button", { name: "Set your price" }).click();
   await page.getByRole("button", { name: "Check your ride" }).click();
-  if (ready) return publish(page);
-  await addPhotoBeforePublishing(page);
-  await page.getByRole("button", { name: "Add a car" }).click();
-  await page.getByLabel("Make").fill("Toyota");
-  await page.getByLabel("Model").fill("Yaris");
-  await page.getByRole("radio", { name: "White" }).click();
-  await page.getByRole("button", { name: "Save car" }).click();
-  await page.getByRole("button", { name: "Confirm your licence" }).click();
-  await page
-    .getByRole("checkbox", {
-      name: "I declare that I hold a valid driving licence for the cars I drive on PuffinRide",
-    })
-    .click();
-  await page.getByRole("button", { name: "Confirm", exact: true }).click();
-  return publish(page);
 }
 
 /** Publishes the trip under review; its ID. */

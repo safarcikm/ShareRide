@@ -1736,6 +1736,14 @@ releases follow [Semantic Versioning](https://semver.org/).
   driver took the ride off. The console shows the last post, story and
   problem under the switches (`GET /admin/v1/pages`). The steps to set it
   up are in the production runbook.
+- New rides on PuffinRide's pages, fourth part (spec 38): in the app,
+  Check and publish has a ticked box above Publish ride, "Also post it on
+  PuffinRide's Facebook and Instagram" (naming only the networks whose
+  switch is on, and left out when both are off), with what the post holds
+  under it. Share this ride has "On PuffinRide's pages": where the ride
+  stands, a switch while it can still change, "See it on Facebook" once
+  it is posted, and what becomes of each post when it is taken off.
+  Pictures in `docs/specs/images/new-rides-on-our-pages/`.
 
 ### Fixed
 

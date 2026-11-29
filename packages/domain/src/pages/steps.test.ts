@@ -19,6 +19,7 @@ const post = (over: Partial<PagePostState> = {}): PagePostState => ({
 
 const ride = (over: Partial<RideAsFindShowsIt> = {}): RideAsFindShowsIt => ({
   shown: true,
+  bookable: true,
   departsAt: at("18:00"),
   chosen: ["facebook", "instagram"],
   ...over,
@@ -50,6 +51,20 @@ describe("pagePostStep (spec 38, 3.1 and 3.5)", () => {
     });
     expect(pagePostStep(post(), ride({ departsAt: at("12:00") }), at("10:00"), facts())).toEqual({
       kind: "post",
+    });
+  });
+
+  it("skips a ride with no free seat left on any stretch, as Find shows it to nobody", () => {
+    expect(pagePostStep(post(), ride({ bookable: false }), at("10:00"), facts())).toEqual({
+      kind: "skip",
+      reason: "full",
+    });
+  });
+
+  it("keeps a posted Facebook post when the ride fills up: a ride is posted once", () => {
+    const up = post({ status: "posted", wordsHash: "words-1" });
+    expect(pagePostStep(up, ride({ bookable: false }), at("10:00"), facts())).toEqual({
+      kind: "none",
     });
   });
 

@@ -16,6 +16,7 @@ import { controlOutline, radii, spacing, typography } from "@/theme/tokens";
 import { usePalette } from "@/theme/use-palette";
 import { tripWebAddress } from "@/trip-details/trip-link";
 import { facebookShareAddress, puffinRideFacebookPage } from "./links";
+import { PagesPart } from "./pages-part";
 import { postText } from "./post-text";
 import { StorySection } from "./story-section";
 
@@ -31,7 +32,8 @@ const languages: readonly {
  * Share this ride (spec 28, 3.2): the driver's published trip, from its
  * first stop to its last, into the phone's share window where there is one,
  * Facebook's share window, or a post of its own with the text to copy, in
- * Icelandic or English; and PuffinRide's Facebook Page to follow. Nothing
+ * Icelandic or English; where the ride stands on PuffinRide's own pages
+ * (spec 38, 3.2); and PuffinRide's Facebook Page to follow. Nothing
  * posts for the driver (R28.1), and nothing loads from Facebook before a
  * tap (R28.3). `heading` is left out on the screen whose title says it.
  */
@@ -166,6 +168,9 @@ export function ShareRidePanel({
       <Announcer message={copied} />
 
       <StorySection trip={trip} link={url} language={language} headingLevel={heading ? 3 : 2} />
+
+      {/* Read again from the API, the part starts from what it says now. */}
+      <PagesPart key={`${trip.pages.state} ${trip.pages.at ?? ""}`} trip={trip} />
 
       <TextLink
         label={t("shareRide.follow")}
