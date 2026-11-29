@@ -14,7 +14,9 @@ export type PublicPage =
   | { readonly kind: "deleteAccount" }
   | { readonly kind: "meetingPoints" }
   | { readonly kind: "meetingPoint"; readonly name: string }
-  | { readonly kind: "place"; readonly name: string };
+  | { readonly kind: "place"; readonly name: string }
+  | { readonly kind: "legal"; readonly title: string }
+  | { readonly kind: "cookies" };
 
 export interface PageText {
   readonly title: string;
@@ -59,6 +61,16 @@ export function pageText(t: Translate, page: PublicPage): PageText {
       return {
         title: t("seo.title", { page: t("seo.placeTitle", { place: page.name }) }),
         description: t("seo.placeDescription", { place: page.name }),
+      };
+    case "legal":
+      return {
+        title: t("seo.title", { page: page.title }),
+        description: t("seo.legalDescription"),
+      };
+    case "cookies":
+      return {
+        title: t("seo.title", { page: t("cookies.title") }),
+        description: t("seo.cookiesDescription"),
       };
   }
 }

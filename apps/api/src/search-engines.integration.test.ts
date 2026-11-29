@@ -131,16 +131,23 @@ describe("what a meeting point's or a place's address is about (spec 23, 3.6)", 
     });
   });
 
-  it("says the others are missing: not active, a sample, unknown or not an ID", async () => {
+  it("says the others the page shows are missing from the list: paused or a sample", async () => {
+    const find = subjectFinder(api.connection.db);
+    for (const path of [`/meeting-points/${point("paused")}`, `/places/${point("sample-place")}`]) {
+      expect(await find(path), path).toEqual({ kind: "missing" });
+    }
+  });
+
+  it("says the page cannot find the rest: not shown, unknown or not an ID", async () => {
     const find = subjectFinder(api.connection.db);
     for (const path of [
-      `/meeting-points/${point("paused")}`,
       `/meeting-points/${point("draft")}`,
-      `/places/${point("sample-place")}`,
+      `/meeting-points/${point("nobody")}`,
       `/places/${point("nobody")}`,
       "/meeting-points/not-an-id",
+      "/places/not-an-id",
     ]) {
-      expect(await find(path), path).toEqual({ kind: "missing" });
+      expect(await find(path), path).toEqual({ kind: "notFound" });
     }
   });
 

@@ -17,6 +17,7 @@ import type { Co2SettingsSource } from "./modules/co2/figures.ts";
 import type { FindRide } from "./modules/search/link-preview.ts";
 import {
   fillPage,
+  isListed,
   noIndex,
   notIndexed,
   pageHead,
@@ -131,7 +132,8 @@ async function readPage(root: string): Promise<string | undefined> {
  * Running after the routes, not as a route, keeps API route names in logs.
  * Which answers search engines may index is the app's middleware's to say
  * (spec 23, R23.6; trip pages, R4.6, add a robots tag of their own too);
- * this adds one for a meeting point or place that is not listed (3.6).
+ * this adds one for a meeting point or place that is not listed (3.6), and
+ * answers 404 for one the page cannot find (3.6, item 9).
  * A shared ride's page gets its own link preview (3.10), and each public
  * page its text for readers that do not run the app (3.11). While the App
  * Store's page is public, every page carries Apple's banner, and `/app`
@@ -195,13 +197,15 @@ export function createWebApp(
     const subject = await findSubject?.(c.req.path);
     // A shared ride's address gets a link preview of its own (spec 23, 3.10).
     const ride = await findRide?.(c.req.path, (name) => c.req.query(name));
-    // A meeting point or place the sitemap does not list stays out of the index.
-    if (subject?.kind === "missing") c.header("X-Robots-Tag", noIndex);
+    // A meeting point or place the sitemap does not list stays out of the
+    // index; one the page cannot find answers 404, not a soft 404 (3.6, item 9).
+    const listed = isListed(subject);
+    if (!listed) c.header("X-Robots-Tag", noIndex);
     // About's section on the CO2 a shared ride saves says the value in force (spec 34, 3.9).
     const gramsPerCarKm =
       c.req.path === aboutPage.path ? ((await co2Settings?.())?.gramsPerCarKm ?? 0) : 0;
     // What the page shows from the database, for its text (spec 23, 3.11).
-    const content = subject?.kind === "missing" ? undefined : await findContent?.(c.req.path);
+    const content = listed ? await findContent?.(c.req.path) : undefined;
     const head = pageHead(
       {
         path: c.req.path,
@@ -217,8 +221,11 @@ export function createWebApp(
     if (head.fromBrowser) c.header("Vary", "Accept-Language, X-Facebook-Locale");
     const page = fillPage(html, head);
     // Apple's banner while the App Store's page is public (spec 35, 3.3).
-    const listed = await listedStores();
+    const stores = await listedStores();
     const pathname = new URL(c.req.url).pathname;
-    return c.html(listed.includes("app_store") ? withAppleAppBanner(page, pathname) : page);
+    return c.html(
+      stores.includes("app_store") ? withAppleAppBanner(page, pathname) : page,
+      subject?.kind === "notFound" ? 404 : 200,
+    );
   };
 }

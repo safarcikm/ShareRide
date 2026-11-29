@@ -58,6 +58,14 @@ be in Bing too (below).
    `puffin`. You see each search that showed us, how often, and our place.
    Look again in two weeks.
 4. **Sitemaps:** `https://puffinride.is/sitemap.xml` should say Success.
+5. **Pages > Why pages aren't indexed** (added 2026-11-29): what each
+   reason means is in
+   [spec 23, 3.12](../../docs/specs/2026-11-22-google-analytics-and-search.md#312-what-search-consoles-page-indexing-report-says).
+   "Page with redirect", "Discovered" and "Crawled, currently not indexed"
+   are normal. After a fix is live, open **Soft 404** or **Duplicate** and
+   press **Validate fix**; Google checks those pages again over the next
+   two weeks or so. To see the pages behind a reason, open it and press
+   **Export**.
 
 ### Bing Webmaster Tools
 

@@ -33,6 +33,15 @@ test.describe("public pages for search engines", () => {
       "href",
       `${origin}/meeting-points`,
     );
+    // Its links go on in Icelandic, not to the plain address a search engine reads in English.
+    await expect(page.locator('a[href^="/meeting-points/"]').first()).toHaveAttribute(
+      "href",
+      /^\/meeting-points\/[0-9a-f-]+\?lang=is$/,
+    );
+    await expect(page.getByRole("link", { name: "Um PuffinRide" })).toHaveAttribute(
+      "href",
+      "/about?lang=is",
+    );
   });
 
   test("Find has its title, and keeps the drivers' names out of snippets", async ({ page }) => {

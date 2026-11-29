@@ -42,6 +42,50 @@ describe("a link to a screen (spec 23, 3.6)", () => {
   });
 });
 
+describe("a link on a page whose address names its language (spec 23, 3.5)", () => {
+  const at = (search: string) => {
+    Object.defineProperty(globalThis, "location", {
+      value: { search },
+      configurable: true,
+      writable: true,
+    });
+  };
+  const location = Object.getOwnPropertyDescriptor(globalThis, "location");
+  afterEach(() => {
+    if (location === undefined) delete (globalThis as { location?: unknown }).location;
+    else Object.defineProperty(globalThis, "location", location);
+  });
+
+  it("keeps the language on the web, so search engines go on in it", () => {
+    jest.replaceProperty(Platform, "OS", "web");
+    at("?lang=is");
+    expect(linkProps("/meeting-points").href).toBe("/meeting-points?lang=is");
+    expect(linkProps({ pathname: "/legal/[type]", params: { type: "terms" } }).href).toBe(
+      "/legal/terms?lang=is",
+    );
+    expect(
+      linkProps({ pathname: "/people/[profileId]", params: { profileId: "p", from: "trip" } }).href,
+    ).toBe("/people/p?from=trip&lang=is");
+    at("?fromStop=1&lang=en");
+    expect(linkProps("/").href).toBe("/?lang=en");
+  });
+
+  it("opens the screen within the app as before, at the address without it", () => {
+    jest.replaceProperty(Platform, "OS", "web");
+    at("?lang=is");
+    linkProps("/meeting-points").onPress({ preventDefault: jest.fn(), button: 0 });
+    expect(push).toHaveBeenCalledWith("/meeting-points");
+  });
+
+  it("adds nothing where the address names no language, or one we do not have", () => {
+    jest.replaceProperty(Platform, "OS", "web");
+    for (const search of ["", "?lang=fr", "?from=trip"]) {
+      at(search);
+      expect(linkProps("/meeting-points").href).toBe("/meeting-points");
+    }
+  });
+});
+
 describe("a link that takes its screen's place (spec 31, 3.21)", () => {
   it.each(["web", "ios"] as const)("puts the screen where this one was, on %s", (os) => {
     jest.replaceProperty(Platform, "OS", os);
