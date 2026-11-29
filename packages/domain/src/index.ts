@@ -14,6 +14,7 @@ export * from "./meeting-points/index.ts";
 export * from "./metrics/index.ts";
 export * from "./money.ts";
 export * from "./notifications/index.ts";
+export * from "./pages/index.ts";
 export * from "./people/index.ts";
 export * from "./result.ts";
 export * from "./roads/index.ts";
