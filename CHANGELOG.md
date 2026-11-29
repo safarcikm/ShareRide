@@ -1723,6 +1723,19 @@ releases follow [Semantic Versioning](https://semver.org/).
   Instagram fetches, `/v1/trips/{id}/story.jpg`, a JPEG (`jpeg-js`) that
   says "Hlekkur í prófíl" and "puffinride.is"; the driver's own story
   picture now says "puffinride.is" too.
+- New rides on PuffinRide's pages, third part (spec 38): the posting job,
+  every minute where the token is set (production only, `META_PAGE_ID`,
+  `META_PAGE_TOKEN`, `META_INSTAGRAM_ID`). It posts each due ride on the
+  Facebook Page and as an Instagram story through Meta's Graph API
+  (v26.0, plain `fetch`), changes the Facebook post when the day, time or
+  stops change, and removes it when the ride is cancelled, leaves or is
+  taken off. A refusal is tried again after 1, 5, 30 and 120 minutes;
+  error 190 stops posting until the token is replaced. Every operator
+  gets an email when the token stops working, and "Remove a post by hand"
+  for a Facebook post that would not go for 24 hours or a story whose
+  driver took the ride off. The console shows the last post, story and
+  problem under the switches (`GET /admin/v1/pages`). The steps to set it
+  up are in the production runbook.
 
 ### Fixed
 

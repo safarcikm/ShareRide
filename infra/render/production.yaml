@@ -119,6 +119,16 @@ projects:
               # update"). Left empty, every version is served.
               - key: OLDEST_APP_VERSION
                 sync: false
+              # PuffinRide's Facebook Page and Instagram (spec 38, ADR 0058):
+              # the Page's ID and long-lived token and the Instagram account's
+              # ID, set in the dashboard (runbook, "Post new rides on Facebook
+              # and Instagram"). Production only; left empty, nothing is posted.
+              - key: META_PAGE_ID
+                sync: false
+              - key: META_PAGE_TOKEN
+                sync: false
+              - key: META_INSTAGRAM_ID
+                sync: false
               # No PAYMENT_PROVIDER: production takes no payments in the app
               # until milestone 15, so passengers pay the driver in person
               # (ADR 0038), switched on in the console. No PHOTO_STORAGE yet:
