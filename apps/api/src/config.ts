@@ -231,12 +231,17 @@ const environmentSchema = z
         path: ["META_PAGE_TOKEN"],
         message: "only production posts on the Page and Instagram (spec 38, R38.5)",
       });
-    } else if (env.META_PAGE_TOKEN !== undefined && env.META_PAGE_ID === undefined) {
-      context.addIssue({
-        code: "custom",
-        path: ["META_PAGE_ID"],
-        message: "needed when META_PAGE_TOKEN is set",
-      });
+    } else if (env.META_PAGE_TOKEN !== undefined) {
+      // The post links to the ride's page; Meta fetches the story's picture from the API.
+      for (const key of ["META_PAGE_ID", "WEB_APP_URL", "API_ORIGIN"] as const) {
+        if (env[key] === undefined) {
+          context.addIssue({
+            code: "custom",
+            path: [key],
+            message: "needed when META_PAGE_TOKEN is set",
+          });
+        }
+      }
     }
     if (env.NODE_ENV === "production" && env.AUTH_SECRET.startsWith("local-only-")) {
       context.addIssue({
@@ -582,6 +587,10 @@ export interface PagesConfig {
   readonly token: string;
   /** The Instagram business account linked to the Page; null when stories are not set up. */
   readonly instagramId: string | null;
+  /** The website, whose ride pages the posts link to. */
+  readonly webAppUrl: string;
+  /** The API's public origin, where Meta fetches a story's picture. */
+  readonly apiOrigin: string;
 }
 
 export class ConfigError extends Error {
@@ -744,12 +753,17 @@ export function loadConfig(environment: Readonly<Record<string, string | undefin
         : { googleMeasurementId: env.GOOGLE_ANALYTICS_ID },
     oldestAppVersion: env.OLDEST_APP_VERSION ?? null,
     pages:
-      env.META_PAGE_TOKEN === undefined || env.META_PAGE_ID === undefined
+      env.META_PAGE_TOKEN === undefined ||
+      env.META_PAGE_ID === undefined ||
+      env.WEB_APP_URL === undefined ||
+      env.API_ORIGIN === undefined
         ? null
         : {
             pageId: env.META_PAGE_ID,
             token: env.META_PAGE_TOKEN,
             instagramId: env.META_INSTAGRAM_ID ?? null,
+            webAppUrl: env.WEB_APP_URL,
+            apiOrigin: env.API_ORIGIN,
           },
   };
 }

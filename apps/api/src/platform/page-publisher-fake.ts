@@ -15,6 +15,10 @@ export interface FakePagePublisher extends PagePublisher {
   readonly calls: Method[];
   /** Stories the account published in the last 24 hours before these tests. */
   earlierStories: number;
+  /** How long each call takes, so that two runs can overlap. */
+  delayMs: number;
+  /** Runs `action` during the next call of `method`, before it does its work. */
+  duringNext(method: Method, action: () => Promise<unknown>): void;
   /**
    * The next call of `method` fails with `error`. With `afterDoing`, it
    * does what it was asked first, as when Meta's answer is lost.
@@ -36,12 +40,16 @@ export function createFakePagePublisher(): FakePagePublisher {
   const stories: { id: string; imageUrl: string }[] = [];
   const calls: Method[] = [];
   const failures = new Map<Method, { error: PagePublishError; afterDoing: boolean }[]>();
+  const actions = new Map<Method, () => Promise<unknown>>();
   let next = 1;
 
   /** Records the call, and does it unless a failure is due first. */
   async function run<T>(method: Method, work: () => T): Promise<T> {
     calls.push(method);
-    await Promise.resolve();
+    await new Promise((resolve) => setTimeout(resolve, fake.delayMs));
+    const action = actions.get(method);
+    actions.delete(method);
+    await action?.();
     const failure = failures.get(method)?.shift();
     if (failure === undefined) return work();
     if (failure.afterDoing) work();
@@ -53,6 +61,10 @@ export function createFakePagePublisher(): FakePagePublisher {
     stories,
     calls,
     earlierStories: 0,
+    delayMs: 0,
+    duringNext(method, action) {
+      actions.set(method, action);
+    },
     failNext(method, error, options = {}) {
       failures.set(method, [
         ...(failures.get(method) ?? []),

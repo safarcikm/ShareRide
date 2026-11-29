@@ -85,6 +85,8 @@ describe("loadConfig", () => {
 
   it("posts on the Page with its ID and token, and on Instagram with its account (spec 38)", () => {
     const meta = {
+      WEB_APP_URL: "https://puffinride.is",
+      API_ORIGIN: "https://puffinride.is",
       META_PAGE_ID: "111",
       META_PAGE_TOKEN: "EAAG-made-up-page-token",
       META_INSTAGRAM_ID: "17841400000000000",
@@ -94,12 +96,16 @@ describe("loadConfig", () => {
       pageId: "111",
       token: "EAAG-made-up-page-token",
       instagramId: "17841400000000000",
+      webAppUrl: "https://puffinride.is",
+      apiOrigin: "https://puffinride.is",
     });
     // Without its account, Instagram is not set up; Facebook still is.
     expect(loadConfig({ ...valid, ...meta, META_INSTAGRAM_ID: "" }).pages).toEqual({
       pageId: "111",
       token: "EAAG-made-up-page-token",
       instagramId: null,
+      webAppUrl: "https://puffinride.is",
+      apiOrigin: "https://puffinride.is",
     });
     // Render's empty secret entries: no token, no posting.
     expect(loadConfig({ ...valid, ...meta, META_PAGE_TOKEN: "" }).pages).toBeNull();
@@ -108,11 +114,18 @@ describe("loadConfig", () => {
     );
   });
 
-  it("needs the Page's ID with its token, and takes the token in production only (R38.5)", () => {
+  it("needs the Page's ID and both addresses with its token, in production only (R38.5)", () => {
     const token = { META_PAGE_TOKEN: "EAAG-made-up-page-token" };
-    expect(() => loadConfig({ ...valid, ...token })).toThrow(
-      "META_PAGE_ID: needed when META_PAGE_TOKEN is set",
-    );
+    try {
+      loadConfig({ ...valid, ...token });
+      expect.unreachable();
+    } catch (error) {
+      expect((error as ConfigError).problems).toEqual([
+        "META_PAGE_ID: needed when META_PAGE_TOKEN is set",
+        "WEB_APP_URL: needed when META_PAGE_TOKEN is set",
+        "API_ORIGIN: needed when META_PAGE_TOKEN is set",
+      ]);
+    }
     for (const environment of [{ ...valid, APP_ENV: "staging" }, development]) {
       try {
         loadConfig({ ...environment, ...token, META_PAGE_ID: "111" });
