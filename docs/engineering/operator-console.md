@@ -744,6 +744,11 @@ version }` with the version the page loaded: it takes a lock on the
   while it is on; off, the front page's banner shows only the season.
   The apps read the config again every 5 minutes, so it takes effect
   within that.
+- Facebook and Instagram ([spec 38](../specs/2026-11-29-new-rides-on-our-facebook-and-instagram.md),
+  3.6; ADR 0058): `post_rides_facebook` and `post_rides_instagram`,
+  switches, off by default. `GET /v1/config` gives `pageNetworks`, the
+  networks whose switch is on and whose Meta IDs are set on the server;
+  the Publish screen offers the box only for those.
 - The apps' texts no longer state these numbers: `GET /v1/config` gives
   `freeCancellationMinutes` and `maxMoveMinutes` as they are now, and a
   booking carries its own `cancellationRules`. The terms of service do
