@@ -156,6 +156,9 @@ describe("the console's settings", () => {
       { key: "google_play_listed", unit: null, value: 0, min: 0, max: 1, step: 1 },
       // The front page's festive days (spec 36, 3.8; ADR 0057).
       { key: "festive_days", unit: null, value: 1, min: 0, max: 1, step: 1 },
+      // New rides on PuffinRide's own pages, off until Meta is set up (spec 38, 3.6; ADR 0058).
+      { key: "post_rides_facebook", unit: null, value: 0, min: 0, max: 1, step: 1 },
+      { key: "post_rides_instagram", unit: null, value: 0, min: 0, max: 1, step: 1 },
     ]);
   });
 
@@ -335,6 +338,8 @@ describe("GET /v1/config", () => {
       appStores: [],
       // The front page's banner dresses up for the days (spec 36, 3.8).
       festiveDays: true,
+      // Nothing is posted on PuffinRide's pages before Meta's keys and the switches (spec 38).
+      pageNetworks: [],
     });
 
     await change("invite_code_required", {
@@ -363,6 +368,7 @@ describe("GET /v1/config", () => {
       // Both store switches start off (spec 35, R35.1).
       appStores: [],
       festiveDays: true,
+      pageNetworks: [],
     });
   });
 
@@ -397,6 +403,37 @@ describe("GET /v1/config with the stores' switches (spec 35, 3.2)", () => {
       await change(key, { value: 0, reason: "Off again", version: (await settings()).version });
     }
     expect(((await (await api.request("/v1/config")).json()) as Config).appStores).toEqual([]);
+  });
+});
+
+describe("GET /v1/config with the switches for PuffinRide's pages (spec 38, 3.2, item 2)", () => {
+  const holdingFacebooksKeys = () =>
+    createApp({
+      logger: createLogger({ level: "silent" }),
+      checkDatabase: () => Promise.resolve(),
+      features: api.features,
+      pagesConfigured: { facebook: true, instagram: false },
+    });
+  const networksFrom = async (server: {
+    request: (path: string) => Response | Promise<Response>;
+  }) => ((await (await server.request("/v1/config")).json()) as Config).pageNetworks;
+
+  it("names a network only while its switch is on and the server holds its keys", async () => {
+    expect(await networksFrom(holdingFacebooksKeys())).toEqual([]);
+    for (const key of ["post_rides_facebook", "post_rides_instagram"] as const) {
+      await change(key, {
+        value: 1,
+        reason: "Meta is set up",
+        version: (await settings()).version,
+      });
+    }
+    expect(await networksFrom(holdingFacebooksKeys())).toEqual(["facebook"]);
+    // The test API holds no keys at all: nothing is offered.
+    expect(await networksFrom(api)).toEqual([]);
+    for (const key of ["post_rides_facebook", "post_rides_instagram"] as const) {
+      await change(key, { value: 0, reason: "Off again", version: (await settings()).version });
+    }
+    expect(await networksFrom(holdingFacebooksKeys())).toEqual([]);
   });
 });
 

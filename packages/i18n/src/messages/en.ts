@@ -2686,6 +2686,7 @@ export const en = {
   "admin.settings.group.co2": "CO2",
   "admin.settings.group.apps": "Phone apps",
   "admin.settings.group.front_page": "Front page",
+  "admin.settings.group.pages": "Facebook and Instagram",
   "admin.settings.groupNote.terms":
     "The terms of service state these values. Publish new terms with a change, or the terms and the app will disagree.",
   "admin.settings.group.switches": "Switches for emergencies",
@@ -2778,6 +2779,12 @@ export const en = {
   "admin.settings.name.festive_days": "Festive days on the front page",
   "admin.settings.help.festive_days":
     "The front page's banner dresses up for Christmas, 17 June and the other days. Turn it off on a day when a party would be wrong; the seasons stay.",
+  "admin.settings.name.post_rides_facebook": "Post new rides on Facebook",
+  "admin.settings.help.post_rides_facebook":
+    "Posts each new ride on PuffinRide's Facebook Page 15 minutes after it is published, unless its driver unticked it (spec 38).",
+  "admin.settings.name.post_rides_instagram": "Post new rides on Instagram",
+  "admin.settings.help.post_rides_instagram":
+    "Posts each new ride as a story on PuffinRide's Instagram 15 minutes after it is published, unless its driver unticked it (spec 38).",
   "admin.settings.on": "On",
   "admin.settings.off": "Off",
   "admin.settings.unit.people": "{count, plural, one {{value} person} other {{value} people}}",

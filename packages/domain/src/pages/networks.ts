@@ -22,3 +22,19 @@ export const pagePostStatuses = [
   "given_up",
 ] as const;
 export type PagePostStatus = (typeof pagePostStatuses)[number];
+
+/**
+ * The networks rides are posted on now (spec 38, 3.2, item 2; 3.6, item
+ * 1): the console's switch is on and the server holds that network's keys.
+ * The box on Check and publish names only these.
+ */
+export function pageNetworksOn(
+  values: { readonly post_rides_facebook: number; readonly post_rides_instagram: number },
+  configured: Readonly<Record<PageNetwork, boolean>>,
+): PageNetwork[] {
+  const on: Record<PageNetwork, boolean> = {
+    facebook: values.post_rides_facebook === 1,
+    instagram: values.post_rides_instagram === 1,
+  };
+  return pageNetworks.filter((network) => on[network] && configured[network]);
+}

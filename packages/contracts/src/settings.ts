@@ -1,5 +1,6 @@
 import {
   appStores,
+  pageNetworks,
   isAppVersion,
   isGoogleMeasurementId,
   pausedParts,
@@ -93,6 +94,12 @@ export const configSchema = z.object({
    * does not say.
    */
   co2GramsPerCarKm: z.int().nonnegative().default(0),
+  /**
+   * The networks new rides are posted on (spec 38, 3.2, item 2): the
+   * console's switch is on and the server holds the keys. The box on Check
+   * and publish names these; none from an API that does not say.
+   */
+  pageNetworks: z.array(z.enum(pageNetworks)).default([]),
 });
 
 export type Config = z.infer<typeof configSchema>;

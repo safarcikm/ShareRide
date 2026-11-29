@@ -13,6 +13,7 @@ export const settingGroups = [
   "co2",
   "apps",
   "front_page",
+  "pages",
 ] as const;
 export type SettingGroup = (typeof settingGroups)[number];
 
@@ -287,6 +288,12 @@ export const settingDefinitions = {
    * when a party would be wrong.
    */
   festive_days: { group: "front_page", ...onByDefault },
+  // New rides on PuffinRide's own Facebook Page and Instagram (spec 38,
+  // 3.6; ADR 0058): off until the operator has set up Meta's token.
+  /** On: each new ride is posted on PuffinRide's Facebook Page, unless its driver unticked it. */
+  post_rides_facebook: { group: "pages", ...offByDefault },
+  /** On: each new ride is a story on PuffinRide's Instagram, unless its driver unticked it. */
+  post_rides_instagram: { group: "pages", ...offByDefault },
 } as const satisfies Record<string, SettingDefinition>;
 
 export type SettingKey = keyof typeof settingDefinitions;

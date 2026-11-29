@@ -1,6 +1,12 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { configRoute } from "@shareride/contracts";
-import { appStoresListed, pausedNow, type SignInProvider } from "@shareride/domain";
+import {
+  appStoresListed,
+  pageNetworksOn,
+  pausedNow,
+  type PageNetwork,
+  type SignInProvider,
+} from "@shareride/domain";
 import type { AppEnv } from "../../context.ts";
 import type { Analytics } from "../../web-app.ts";
 import { toOpenApiRoute } from "../../openapi.ts";
@@ -23,6 +29,8 @@ export function registerConfigRoutes(
   passkeySignIn = false,
   /** The oldest phone app version served, or null for every one (spec 32, R32.4). */
   oldestAppVersion: string | null = null,
+  /** The networks whose Meta keys this server holds (spec 38, 3.6, item 1). */
+  pagesConfigured: Readonly<Record<PageNetwork, boolean>> = { facebook: false, instagram: false },
 ): void {
   app.openapi(toOpenApiRoute(configRoute), async (c) => {
     const { values } = await settings.current();
@@ -47,6 +55,7 @@ export function registerConfigRoutes(
         co2GramsPerCarKm: values.co2_grams_per_car_km,
         appStores: appStoresListed(values),
         festiveDays: values.festive_days === 1,
+        pageNetworks: pageNetworksOn(values, pagesConfigured),
       },
       200,
     );

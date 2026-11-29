@@ -1707,6 +1707,12 @@ releases follow [Semantic Versioning](https://semver.org/).
   Yule Cat stands over the farmhouse, alone after the 24th and beside New
   Year's fireworks. On the website the Lad pops up as the car stops and
   the cat swishes his tail and blinks.
+- New rides on PuffinRide's Facebook Page and Instagram (spec 38, ADR
+  0058), first part: the rules for when a ride is posted, changed and
+  taken off, the words of the Facebook post in Icelandic and English, and
+  two console switches under "Facebook and Instagram", "Post new rides on
+  Facebook" (`post_rides_facebook`) and "Post new rides on Instagram"
+  (`post_rides_instagram`), both off. Nothing is posted yet.
 
 ### Fixed
 

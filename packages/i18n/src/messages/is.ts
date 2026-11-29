@@ -2706,6 +2706,7 @@ export const is = {
   "admin.settings.group.co2": "CO2",
   "admin.settings.group.apps": "Símaöpp",
   "admin.settings.group.front_page": "Forsíða",
+  "admin.settings.group.pages": "Facebook og Instagram",
   "admin.settings.groupNote.terms":
     "Þessi gildi standa í notkunarskilmálunum. Birtu nýja skilmála með breytingu, annars ber skilmálunum og appinu ekki saman.",
   "admin.settings.group.switches": "Neyðarrofar",
@@ -2798,6 +2799,12 @@ export const is = {
   "admin.settings.name.festive_days": "Hátíðisdagar á forsíðunni",
   "admin.settings.help.festive_days":
     "Borðinn efst á forsíðunni klæðist hátíðarbúningi um jólin, 17. júní og hina dagana. Slökktu á þessu á degi þegar veisla ætti ekki við; árstíðirnar haldast.",
+  "admin.settings.name.post_rides_facebook": "Birta nýjar ferðir á Facebook",
+  "admin.settings.help.post_rides_facebook":
+    "Birtir hverja nýja ferð á Facebook-síðu PuffinRide 15 mínútum eftir að hún er birt, nema bílstjórinn hafi tekið hakið af (spec 38).",
+  "admin.settings.name.post_rides_instagram": "Birta nýjar ferðir á Instagram",
+  "admin.settings.help.post_rides_instagram":
+    "Birtir hverja nýja ferð sem sögu á Instagram PuffinRide 15 mínútum eftir að hún er birt, nema bílstjórinn hafi tekið hakið af (spec 38).",
   "admin.settings.on": "Kveikt",
   "admin.settings.off": "Slökkt",
   "admin.settings.unit.people": "{count, plural, one {{value} manneskja} other {{value} manns}}",
