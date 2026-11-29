@@ -120,8 +120,10 @@ Actions:
   and that PuffinRide is an intermediary.
 - Distance-selling and consumer rules for payments, refunds and any service
   fee; the Consumer Agency (Neytendastofa) is the regulator.
-- Marketing messages (email, SMS, push) only with opt-in consent under the
-  electronic communications rules (**verify** current act).
+- Marketing messages (email, SMS, push) only with opt-in consent: article 94
+  of the Electronic Communications Act No. 70/2022. A message that promotes
+  nothing, such as a booking update, is not direct marketing
+  ([Fjarskiptastofa](https://www.fjarskiptastofa.is/fjarskiptastofa/stjornsysla/oumbedin-fjarskipti-hvada-reglur-gilda/)).
 
 ## 7. Platform regulation
 
@@ -179,3 +181,18 @@ Actions:
     of a fee on each ride, does that change the answers to questions 1 and
     3? Would a nonprofit form change them
     ([ways to make money](../strategy/2026-11-27-ways-to-make-money.md#35-does-a-nonprofit-help-with-the-taxi-law))?
+
+## 10. Six common app traps, checked 2026-11-29
+
+A post on social media listed six legal traps in apps built with AI. Five are
+US laws. This is what applies to PuffinRide instead, and where we stand,
+checked against the code and the live site on 2026-11-29.
+
+| Trap | Law in the post | What applies to us | Where we stand |
+| --- | --- | --- | --- |
+| Sign-up never asks for age | COPPA (US, children under 13) | GDPR article 8 (age 13 in Iceland); COPPA only reaches a service aimed at US children or that knows it collects their data | Covered. Members must be 18 or older (Terms 3.1). Sign-up asks "I am 18 or older" and stores the date (`ageConfirmedAt`); booking, posting and chat need it (`canUseMemberFeatures`, R1.6 and R1.7). The store listings ask for an 18+ rating. |
+| Google Fonts from Google's servers | GDPR (Munich regional court, 3 O 17493/20, 20 January 2022: 100 € to one visitor) | GDPR, in full | Covered. Fredoka and Nunito are bundled with the app and the console (`apps/mobile/src/theme/fonts.ts`, `apps/admin/src/theme/fonts.ts`). The content security policy allows fonts only from our own site (`font-src 'self' data:`), and emails use fonts the reader already has. Before consent, the live site contacted only puffinride.is and our photo bucket. The design previews in `docs/specs/images/` load Google Fonts, but no member opens them. |
+| Session replay on by default | CIPA (California wiretap law) | GDPR and the consent rule for storage on a device | Covered: nothing records sessions or typing. Sentry gets errors only, with replay, screenshots, sessions and tracing off (`apps/mobile/src/lib/error-reporting-options.ts`, `apps/mobile/metro.config.js`). Google Analytics counts page views, only after the visitor accepts (spec 23). |
+| Marketing email without unsubscribe or postal address | CAN-SPAM (US) | Article 94 of Act 70/2022 (consent for marketing email); Act 30/2002, article 6 (the provider's name, address and email, easy to find) | Covered for now. We send no marketing email. Beta news never advertises (R10.7), has its own switch, and its footer says where to turn it off. Name, address and email are on About and in the Terms. Before any newsletter: consent first, then a one-tap unsubscribe and the sender's name and address in each one. |
+| Subscription without renewal terms by the button | California's automatic renewal law | Act 16/2016 on consumer contracts, once we charge | Not relevant: no subscriptions and no payments in the app ([ADR 0038](../decisions/0038-pay-the-driver-in-person-until-card-payments.md)). With card payments (M15), the pay button must say that it commits to pay, with the price and terms beside it. |
+| No registered DMCA agent | DMCA (US safe harbour for uploads) | Act 30/2002 on electronic commerce: a host is not liable for what users upload if it acts quickly once it knows, with nothing to register. The Digital Services Act: EEA status to **verify** (question 8 above) | Covered. Members can report a profile, photo, message or review; we answer within 24 hours, can hide a photo, and send a statement of reasons with a way to appeal ([spec 9](../specs/2026-11-13-safety-and-moderation.md)). Anyone else can write to the email in the Terms. A DMCA agent is only worth registering if a US court ever matters to us. |
