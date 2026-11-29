@@ -33,6 +33,8 @@ export type OutboxEvent =
         | "AnnouncementSent"
         | "AnnouncementTested"
         | "ConsoleRecovered"
+        | "PagesTokenStopped"
+        | "PagesHandOver"
       >;
       readonly bookingId: string;
     }
@@ -145,6 +147,15 @@ export type OutboxEvent =
       /** An announcement was sent: each person it is for is told (spec 10, 3.5.3). */
       readonly type: "AnnouncementSent";
       readonly announcementId: string;
+    }
+  | {
+      /** Meta refused the Page's token: every operator is told, once a token (spec 38, 3.6). */
+      readonly type: "PagesTokenStopped";
+    }
+  | {
+      /** A Facebook post or story to remove by hand: every operator is told (spec 38, 3.5). */
+      readonly type: "PagesHandOver";
+      readonly pagePostId: string;
     }
   | {
       /** "Send to me": the operator gets their own copy, in both languages (3.5.2). */

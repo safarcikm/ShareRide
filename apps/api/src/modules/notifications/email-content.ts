@@ -47,7 +47,10 @@ export function emailContent(
 ): EmailContent {
   const t = createTranslator(locale);
   const { title } = notification;
-  const link = `${webAppUrl}${notification.path}`;
+  // A page elsewhere, such as a Facebook post to remove by hand (spec 38), keeps its own address.
+  const link = notification.path.startsWith("https://")
+    ? notification.path
+    : `${webAppUrl}${notification.path}`;
   const open = words?.open ?? notification.open ?? t("email.open");
   const footer = words?.footer ?? notification.footer ?? t("email.footer");
   const name = t("app.name");

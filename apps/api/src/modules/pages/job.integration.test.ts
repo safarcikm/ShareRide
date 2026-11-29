@@ -1,11 +1,5 @@
-import {
-  addVehicleRoute,
-  createTripRoute,
-  declareLicenceRoute,
-  publishTripRoute,
-} from "@shareride/contracts";
 import { schema } from "@shareride/db";
-import { sampleId, seedSampleMeetingPoints } from "@shareride/db/seed";
+import { seedSampleMeetingPoints } from "@shareride/db/seed";
 import type { PageNetwork } from "@shareride/domain";
 import { asc, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -17,9 +11,9 @@ import {
 } from "../../platform/page-publisher-fake.ts";
 import { PagePublishError } from "../../platform/page-publisher.ts";
 import { startTestApi, testApiOrigin, testWebAppUrl, type TestApi } from "../../testing.ts";
-import { givePhoto } from "../account/testing.ts";
 import { takeOff } from "./choice.ts";
 import { createPagePostingJob } from "./job.ts";
+import { publishedRide } from "./testing.ts";
 
 // The job that posts each new ride on PuffinRide's Facebook Page and as an
 // Instagram story, changes the Facebook post when the ride changes and
@@ -31,8 +25,6 @@ let switches: PageNetwork[];
 let reports: { error: unknown; tags: Readonly<Record<string, string>> }[];
 
 const { pagePosts, pagePostingState, trips, tripStops } = schema;
-const id = (key: string) => sampleId(`point:${key}`);
-const route = [id("bsi"), id("borgarnes"), id("akureyri")];
 const minute = 60;
 
 function job(tokenFingerprint = "token-a") {
@@ -68,46 +60,7 @@ afterAll(async () => {
   await api.close();
 });
 
-/** A published trip of a new driver's, tomorrow at 09:00 UTC, posted on both networks when due. */
-async function published(postOnPages: PageNetwork[] = ["facebook", "instagram"]) {
-  const signedIn = await api.signIn(api.newPhoneNumber());
-  const { accessToken, userId } = signedIn;
-  const { db } = api.connection;
-  await db
-    .update(schema.users)
-    .set({ firstName: "Anna", ageConfirmedAt: api.now() })
-    .where(eq(schema.users.id, userId));
-  const documents = await db.select().from(schema.legalDocuments);
-  await db.insert(schema.legalAcceptances).values(
-    documents.map((document) => ({
-      userId,
-      documentId: document.id,
-      version: document.version,
-      locale: "en",
-      acceptedAt: api.now(),
-    })),
-  );
-  const car = await api.client.call(addVehicleRoute, {
-    accessToken,
-    body: { make: "Toyota", model: "Yaris", colour: "white", registration: null },
-  });
-  if (!car.ok) throw new Error(car.error.code);
-  await api.client.call(declareLicenceRoute, { accessToken, body: { declared: true } });
-  await givePhoto(api, userId);
-  const day = new Date(api.now().getTime() + 24 * 3600 * 1000).toISOString().slice(0, 10);
-  const created = await api.client.call(createTripRoute, {
-    accessToken,
-    body: { stops: route, departure: `${day}T09:00:00.000Z` },
-  });
-  if (!created.ok) throw new Error(created.error.code);
-  const done = await api.client.call(publishTripRoute, {
-    accessToken,
-    params: { id: created.data.id },
-    body: { postOnPages },
-  });
-  if (!done.ok) throw new Error(done.error.code);
-  return { tripId: done.data.id, userId };
-}
+const published = (postOnPages?: PageNetwork[]) => publishedRide(api, postOnPages);
 
 /** The trip's posts, Facebook first. */
 async function rowsOf(tripId: string) {

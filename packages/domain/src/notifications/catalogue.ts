@@ -113,6 +113,10 @@ export const notificationRules = {
   // To each operator who turned it on, at most one an hour (spec 25, R25.3):
   // how many joined, never who (R25.4), by email only (R25.5).
   new_members: { push: false, email: "always", sms: false },
+  // To every operator with the console role, always, by email (spec 38, 3.6,
+  // item 5): Meta refused the token, or a post must be removed by hand.
+  pages_token_stopped: { push: false, email: "always", sms: false },
+  pages_remove_by_hand: { push: false, email: "always", sms: false },
 } as const satisfies Record<string, NotificationRule>;
 
 export type NotificationKind = keyof typeof notificationRules;
@@ -139,13 +143,15 @@ export function isAccountNotice(kind: NotificationKind): kind is AccountNoticeKi
   return (accountNoticeKinds as readonly NotificationKind[]).includes(kind);
 }
 
-/** The kinds that tell the operator, about no trip of theirs (spec 9; spec 10, 3.3; spec 25). */
+/** The kinds that tell the operator, about no trip of theirs (spec 9; spec 10, 3.3; spec 25; spec 38). */
 export const operatorNoticeKinds = [
   "report_filed",
   "report_filed_urgent",
   "switch_still_off",
   "console_recovered",
   "new_members",
+  "pages_token_stopped",
+  "pages_remove_by_hand",
 ] as const;
 export type OperatorNoticeKind = (typeof operatorNoticeKinds)[number];
 

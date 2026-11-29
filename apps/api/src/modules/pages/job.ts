@@ -9,13 +9,14 @@ import {
   handOverDue,
   nextTryAt,
   pagePostStep,
+  pagePostTimes,
   type PageNetwork,
   type PagePostStatus,
   type PagePostStep,
   type RideAsFindShowsIt,
 } from "@shareride/domain";
 import { pagePostMessage } from "@shareride/i18n";
-import { and, asc, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import type { Logger } from "../../logger.ts";
 import {
   PagePublishError,
@@ -25,6 +26,7 @@ import {
 import { notSuspended } from "../account/standing.ts";
 import type { Queryable, Transaction } from "../bookings/seats.ts";
 import { nameOf } from "../meeting-points/service.ts";
+import { recordEvents } from "../notifications/outbox.ts";
 import { shown } from "../privacy/hidden.ts";
 
 const { meetingPoints, pagePostingState, pagePosts, trips, tripStops, users } = schema;
@@ -336,6 +338,8 @@ export function createPagePostingJob(dependencies: PagePostingJobDependencies) {
               "Meta says the token no longer works: posting on PuffinRide's pages stops",
             );
             captureError(error, { job: "page-posts", network, step: kind });
+            // One email to every operator, once a token (3.6, item 4).
+            await recordEvents(tx, [{ type: "PagesTokenStopped" }], now);
           }
           // Posts wait for a working token; removals keep being tried (3.5).
           if (kind !== "remove") return;
@@ -359,7 +363,10 @@ export function createPagePostingJob(dependencies: PagePostingJobDependencies) {
               updatedAt: now,
             })
             .where(eq(pagePosts.id, row.id));
-          if (handOver) logger.warn({ network }, "a Facebook post to remove by hand");
+          if (handOver) {
+            logger.warn({ network }, "a Facebook post to remove by hand");
+            await recordEvents(tx, [{ type: "PagesHandOver", pagePostId: row.id }], now);
+          }
           return;
         }
         // A story that may have gone up is not tried again: an app cannot
@@ -434,6 +441,36 @@ export function createPagePostingJob(dependencies: PagePostingJobDependencies) {
             if (!(error instanceof PagePublishError)) throw error;
             await failed(tx, row, ride, kind, error);
           }
+        });
+      }
+
+      // A story under 24 hours old whose driver took the ride off or is
+      // deleting their account: an app cannot remove it, so the operator
+      // is asked to, once (3.5).
+      const storyLife = new Date(now.getTime() - pagePostTimes.storyLifeHours * 3_600_000);
+      const owedStories = await db
+        .select({ id: pagePosts.id })
+        .from(pagePosts)
+        .innerJoin(trips, eq(trips.id, pagePosts.tripId))
+        .innerJoin(users, eq(users.id, trips.driverId))
+        .where(
+          and(
+            eq(pagePosts.network, "instagram"),
+            eq(pagePosts.status, "posted"),
+            isNull(pagePosts.handedOverAt),
+            gt(pagePosts.postedAt, storyLife),
+            or(isNotNull(trips.pagesTakenOffAt), isNotNull(users.deleteAfter)),
+          ),
+        );
+      for (const story of owedStories) {
+        await db.transaction(async (tx) => {
+          const [handed] = await tx
+            .update(pagePosts)
+            .set({ handedOverAt: now, updatedAt: now })
+            .where(and(eq(pagePosts.id, story.id), isNull(pagePosts.handedOverAt)))
+            .returning({ id: pagePosts.id });
+          if (handed === undefined) return;
+          await recordEvents(tx, [{ type: "PagesHandOver", pagePostId: handed.id }], now);
         });
       }
       return counts;

@@ -27,4 +27,9 @@ describe("outboxEventTypes", () => {
   it("include a console recovery (spec 22, R22.4)", () => {
     expect(outboxEventTypes).toContain("ConsoleRecovered");
   });
+
+  it("include posting on PuffinRide's pages stopping, and a post to remove by hand (spec 38)", () => {
+    expect(outboxEventTypes).toContain("PagesTokenStopped");
+    expect(outboxEventTypes).toContain("PagesHandOver");
+  });
 });

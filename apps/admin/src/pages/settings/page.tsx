@@ -1,8 +1,10 @@
 import {
   adminChangeSettingRoute,
+  adminPagesRoute,
   adminPreviewSettingRoute,
   adminSettingsHistoryRoute,
   adminSettingsRoute,
+  type AdminPages,
   type AdminSetting,
   type AdminSettingChange,
   type AdminSettingPreview,
@@ -20,7 +22,7 @@ import {
   type SettingValues,
 } from "@shareride/domain";
 import { formatClock, formatCount, formatDate, formatMoney } from "@shareride/i18n";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useConsole } from "../../console.tsx";
 import {
   groupKeys,
@@ -153,6 +155,7 @@ export function SettingsPage() {
               title={t(groupKeys[group])}
               note={groupNotes[group] === undefined ? null : t(groupNotes[group])}
               settings={inGroup}
+              after={group === "pages" ? <PagesStatus /> : null}
               version={loaded.settings.version}
               values={valuesOf(loaded.settings)}
               editing={editing}
@@ -236,6 +239,8 @@ interface GroupProps {
   /** What to know before changing anything in the group. */
   readonly note: string | null;
   readonly settings: readonly AdminSetting[];
+  /** What the group shows under its settings, such as how posting stands. */
+  readonly after?: ReactNode;
   readonly version: number;
   readonly values: SettingValues;
   readonly editing: string | null;
@@ -244,7 +249,7 @@ interface GroupProps {
   readonly onChangedMeanwhile: () => void;
 }
 
-function Group({ title, note, settings, editing, onEdit, ...rest }: GroupProps) {
+function Group({ title, note, settings, after, editing, onEdit, ...rest }: GroupProps) {
   const id = useId();
   return (
     <>
@@ -265,7 +270,79 @@ function Group({ title, note, settings, editing, onEdit, ...rest }: GroupProps) 
           />
         ))}
       </ul>
+      {after}
     </>
+  );
+}
+
+type PagesLoaded =
+  | { readonly state: "loading" }
+  | { readonly state: "failed" }
+  | { readonly state: "ready"; readonly pages: AdminPages };
+
+/**
+ * Under the Facebook and Instagram switches (spec 38, 3.6, items 1 and 3):
+ * a network this server cannot post on, the last post on each, the last
+ * problem, and the stop after Meta refused the token.
+ */
+function PagesStatus() {
+  const { t, locale, call } = useConsole();
+  const [loaded, setLoaded] = useState<PagesLoaded>({ state: "loading" });
+
+  useEffect(() => {
+    void call(adminPagesRoute, {}).then((result) => {
+      setLoaded(result.ok ? { state: "ready", pages: result.data } : { state: "failed" });
+    });
+  }, [call]);
+
+  if (loaded.state === "loading") return null;
+  if (loaded.state === "failed") {
+    return (
+      <p className="problem type-body" role="alert">
+        {t("admin.settings.pages.loadFailed")}
+      </p>
+    );
+  }
+  const when = (at: string) => {
+    const moment = new Date(at);
+    return t("admin.auditLog.at", {
+      date: formatDate(icelandDate(moment), locale),
+      time: formatClock(moment),
+    });
+  };
+  const { networks, lastProblem, stoppedAt } = loaded.pages;
+  return (
+    <ul className="stack type-small" aria-label={t("admin.settings.pages.status")}>
+      {networks.map(({ network, configured, lastPostAt }) => (
+        <li key={network}>
+          {!configured
+            ? t(
+                network === "facebook"
+                  ? "admin.settings.pages.facebookNotSetUp"
+                  : "admin.settings.pages.instagramNotSetUp",
+              )
+            : t(
+                network === "facebook"
+                  ? "admin.settings.pages.lastPost"
+                  : "admin.settings.pages.lastStory",
+                {
+                  when: lastPostAt === null ? t("admin.settings.pages.noneYet") : when(lastPostAt),
+                },
+              )}
+        </li>
+      ))}
+      <li>
+        {lastProblem === null
+          ? t("admin.settings.pages.noProblem")
+          : t("admin.settings.pages.lastProblem", {
+              problem: lastProblem.text,
+              when: when(lastProblem.at),
+            })}
+      </li>
+      {stoppedAt === null ? null : (
+        <li className="problem">{t("admin.settings.pages.stopped", { when: when(stoppedAt) })}</li>
+      )}
+    </ul>
   );
 }
 
