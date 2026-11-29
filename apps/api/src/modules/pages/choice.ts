@@ -139,7 +139,8 @@ export async function choosePages(
       set: {
         status: "due",
         dueAt: sql`greatest(${pagePosts.dueAt}, excluded.due_at)`,
-        attempts: 0,
+        // Tries kept: after one whose answer was lost, the job looks for
+        // the post before posting again.
         nextTryAt: null,
         failingSince: null,
         lastError: null,

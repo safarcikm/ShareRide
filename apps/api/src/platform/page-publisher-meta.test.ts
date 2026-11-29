@@ -29,13 +29,14 @@ function fakeFetch(...answers: (() => Response | Promise<Response>)[]) {
   return { calls, fetch: fetch as typeof globalThis.fetch };
 }
 
-const metaError = (status: number, code: number, type: string) => () =>
+const metaError = (status: number, code: number, type: string, subcode?: number) => () =>
   Response.json(
     {
       error: {
         message: "Error validating access token: the Ride from Anna to Vík",
         type,
         code,
+        ...(subcode === undefined ? {} : { error_subcode: subcode }),
         fbtrace_id: "AbC123",
       },
     },
@@ -124,8 +125,26 @@ describe("the Meta client (spec 38, 3.3 and 3.4; ADR 0058)", () => {
   });
 
   it("counts a post already gone as removed", async () => {
-    const { fetch } = fakeFetch(metaError(400, 100, "GraphMethodException"));
+    // Meta: "Object with ID '111_222' does not exist" (100, subcode 33).
+    const { fetch } = fakeFetch(metaError(400, 100, "GraphMethodException", 33));
     await expect(publisher(fetch).removePagePost("111_222")).resolves.toBeUndefined();
+  });
+
+  it("reads only code 100 with subcode 33 as a post gone, not any code 100", async () => {
+    const other = fakeFetch(
+      metaError(400, 100, "OAuthException"),
+      metaError(400, 100, "OAuthException"),
+    );
+    const refused = await failure(publisher(other.fetch).changePagePost("111_222", "Ný orð"));
+    expect(refused.gone).toBe(false);
+    await expect(publisher(other.fetch).removePagePost("111_222")).rejects.toThrow(
+      PagePublishError,
+    );
+
+    const missing = fakeFetch(metaError(400, 100, "GraphMethodException", 33));
+    const gone = await failure(publisher(missing.fetch).changePagePost("111_222", "Ný orð"));
+    expect(gone.gone).toBe(true);
+    expect(gone.summary).toBe("100/GraphMethodException");
   });
 
   it("finds the Page's post with a link among its recent posts", async () => {

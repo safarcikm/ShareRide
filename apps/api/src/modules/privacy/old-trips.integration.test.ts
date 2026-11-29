@@ -694,6 +694,7 @@ describe("trips and bookings 3 years after the trip (spec 11, 3.7; plan 4.7)", (
         metaLink: "https://www.facebook.com/111/posts/222",
         postedAt: at,
         failingSince: at,
+        wordsHash: "a".repeat(64),
       },
       {
         tripId: airport,
@@ -714,6 +715,8 @@ describe("trips and bookings 3 years after the trip (spec 11, 3.7; plan 4.7)", (
       network: "facebook",
       status: "posted",
       metaId: "111_222",
+      // The hash of the words named the route and the time (spec 38, 6).
+      wordsHash: null,
     });
   });
 });

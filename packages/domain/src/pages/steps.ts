@@ -4,10 +4,12 @@ import type { PageNetwork, PagePostStatus } from "./networks.ts";
 /**
  * A ride as Find shows it (spec 38, 3.1, item 3), and the networks its
  * driver chose (R38.1). `shown` is published, not left, and a driver who is
- * shown and not suspended.
+ * shown and not suspended; `bookable`, a seat free on one stretch at least,
+ * as Find lists a ride only for a part with a free seat.
  */
 export interface RideAsFindShowsIt {
   readonly shown: boolean;
+  readonly bookable: boolean;
   /** The planned time at the first stop. */
   readonly departsAt: Date;
   readonly chosen: readonly PageNetwork[];
@@ -40,7 +42,7 @@ export type PagePostStep =
   | { readonly kind: "remove" }
   | {
       readonly kind: "skip";
-      readonly reason: "too_late" | "not_shown" | "switch_off" | "daily_limit";
+      readonly reason: "too_late" | "not_shown" | "full" | "switch_off" | "daily_limit";
     }
   | { readonly kind: "cancel" }
   | { readonly kind: "none" };
@@ -78,6 +80,8 @@ export function pagePostStep(
   if (ride !== null && !ride.chosen.includes(post.network)) return { kind: "cancel" };
   if (now < post.dueAt) return { kind: "wait" };
   if (ride === null || !ride.shown) return { kind: "skip", reason: "not_shown" };
+  // Not taken down once up: a ride is posted once (R38.4 lists the removals).
+  if (!ride.bookable) return { kind: "skip", reason: "full" };
   if (!facts.switchOn) return { kind: "skip", reason: "switch_off" };
   if (tooLateToPost(ride.departsAt, now)) return { kind: "skip", reason: "too_late" };
   if (post.network === "instagram" && facts.storiesInLastDay >= pagePostTimes.storiesPerDay) {

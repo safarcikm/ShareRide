@@ -31,6 +31,8 @@ export class PagePublishError extends Error {
   override readonly name: string = "PagePublishError";
   /** Meta's error code, such as 190; null when Meta gave none. */
   readonly code: number | null;
+  /** Meta's `error_subcode`, such as 33; null when Meta gave none. */
+  readonly subcode: number | null;
   /** Meta's error type, such as `OAuthException`, or what went wrong on the way. */
   readonly type: string;
   /** The token no longer works (code 190): all posting stops until it is replaced (3.6). */
@@ -40,14 +42,23 @@ export class PagePublishError extends Error {
 
   constructor(
     message: string,
-    details: { code: number | null; type: string; maybeDone: boolean },
+    details: { code: number | null; subcode?: number | null; type: string; maybeDone: boolean },
     options?: ErrorOptions,
   ) {
     super(message, options);
     this.code = details.code;
+    this.subcode = details.subcode ?? null;
     this.type = details.type;
     this.tokenInvalid = details.code === 190;
     this.maybeDone = details.maybeDone;
+  }
+
+  /**
+   * The post is no longer there: "Object with ID … does not exist" (code
+   * 100, subcode 33). Code 100 alone is any invalid parameter.
+   */
+  get gone(): boolean {
+    return this.code === 100 && this.subcode === 33;
   }
 
   /** `190/OAuthException`: what `page_posts.last_error` keeps. */

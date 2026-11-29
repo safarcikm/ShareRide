@@ -30,13 +30,16 @@ const field = (from: unknown, name: string): unknown =>
 
 const text = (value: unknown): string | null => (typeof value === "string" ? value : null);
 
-/** Meta's code and type from an error answer; never its message. */
-function metaError(answer: unknown): { code: number | null; type: string } {
+const whole = (value: unknown): number | null =>
+  typeof value === "number" && Number.isInteger(value) ? value : null;
+
+/** Meta's code, subcode and type from an error answer; never its message. */
+function metaError(answer: unknown): { code: number | null; subcode: number | null; type: string } {
   const error = field(answer, "error");
-  const code = field(error, "code");
   const type = text(field(error, "type"));
   return {
-    code: typeof code === "number" && Number.isInteger(code) ? code : null,
+    code: whole(field(error, "code")),
+    subcode: whole(field(error, "error_subcode")),
     // A type is a word such as OAuthException; anything else is not kept.
     type: type !== null && /^[A-Za-z]{1,60}$/.test(type) ? type : "unknown",
   };
@@ -85,10 +88,10 @@ export function createMetaPagePublisher(options: MetaPagePublisherOptions): Page
     }
     const answer: unknown = await response.json().catch(() => null);
     if (!response.ok) {
-      const { code, type } = metaError(answer);
+      const { code, subcode, type } = metaError(answer);
       throw new PagePublishError(
         `Meta refused ${what} (HTTP ${String(response.status)}, ${code === null ? "-" : String(code)}/${type})`,
-        { code, type, maybeDone: changes && response.status >= 500 },
+        { code, subcode, type, maybeDone: changes && response.status >= 500 },
       );
     }
     return answer;
@@ -135,8 +138,8 @@ export function createMetaPagePublisher(options: MetaPagePublisherOptions): Page
       try {
         await call("DELETE", id, {}, true);
       } catch (error) {
-        // Already gone: Meta answers that the object does not exist (100).
-        if (error instanceof PagePublishError && error.code === 100) return;
+        // Already gone: Meta answers that the object does not exist.
+        if (error instanceof PagePublishError && error.gone) return;
         throw error;
       }
     },

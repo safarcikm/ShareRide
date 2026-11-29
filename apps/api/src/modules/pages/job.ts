@@ -24,12 +24,12 @@ import {
   type PagePublisher,
 } from "../../platform/page-publisher.ts";
 import { notSuspended } from "../account/standing.ts";
-import type { Queryable, Transaction } from "../bookings/seats.ts";
+import { occupancyNow, type Queryable, type Transaction } from "../bookings/seats.ts";
 import { nameOf } from "../meeting-points/service.ts";
 import { recordEvents } from "../notifications/outbox.ts";
 import { shown } from "../privacy/hidden.ts";
 
-const { meetingPoints, pagePostingState, pagePosts, trips, tripStops, users } = schema;
+const { meetingPoints, pagePostingState, pagePosts, segments, trips, tripStops, users } = schema;
 
 type Row = typeof pagePosts.$inferSelect;
 
@@ -75,7 +75,7 @@ async function ridesOf(
   now: Date,
 ): Promise<Map<string, RideNow>> {
   if (tripIds.length === 0) return new Map();
-  const [tripRows, stopRows] = await Promise.all([
+  const [tripRows, stopRows, stretches, occupancy] = await Promise.all([
     q
       .select({
         id: trips.id,
@@ -100,6 +100,16 @@ async function ridesOf(
       .innerJoin(meetingPoints, eq(meetingPoints.id, tripStops.meetingPointId))
       .where(and(inArray(tripStops.tripId, [...tripIds]), isNull(tripStops.removedAt)))
       .orderBy(asc(tripStops.tripId), asc(tripStops.position)),
+    q
+      .select({
+        tripId: segments.tripId,
+        position: segments.position,
+        capacity: segments.capacity,
+        occupancy: segments.occupancy,
+      })
+      .from(segments)
+      .where(inArray(segments.tripId, [...tripIds])),
+    occupancyNow(q, tripIds, now),
   ]);
   const rides = new Map<string, RideNow>();
   for (const trip of tripRows) {
@@ -113,6 +123,12 @@ async function ridesOf(
     rides.set(trip.id, {
       ride: {
         shown: trip.status === "published" && trip.driverShown && now < trip.departsAt,
+        // A seat free on one stretch at least: Find lists that part.
+        bookable: stretches.some(
+          (stretch) =>
+            stretch.tripId === trip.id &&
+            occupancy(trip.id, stretch.position, stretch.occupancy) < stretch.capacity,
+        ),
         departsAt: trip.departsAt,
         chosen: trip.chosen.filter(
           (network): network is PageNetwork => network === "facebook" || network === "instagram",
@@ -197,6 +213,78 @@ export function createPagePostingJob(dependencies: PagePostingJobDependencies) {
           .where(eq(pagePosts.id, row.id));
       };
 
+      /**
+       * A Facebook post that ended without going up, after a try whose
+       * answer may have been lost: Meta may have put it up after all. Found,
+       * it is tracked as posted, so the steps change or remove it; one the
+       * driver had turned off is taken off for good (Review Focus 3).
+       */
+      async function lookForLostPosts() {
+        const lost = and(
+          eq(pagePosts.network, "facebook"),
+          inArray(pagePosts.status, ["cancelled", "skipped", "given_up"]),
+          gt(pagePosts.attempts, 0),
+          isNotNull(pagePosts.tripId),
+          or(isNull(pagePosts.nextTryAt), lte(pagePosts.nextTryAt, now)),
+        );
+        const rows = await db.select({ id: pagePosts.id }).from(pagePosts).where(lost);
+        for (const { id } of rows) {
+          await db.transaction(async (tx) => {
+            const [row] = await tx
+              .select()
+              .from(pagePosts)
+              .where(and(eq(pagePosts.id, id), lost))
+              .for("update", { skipLocked: true });
+            if (row === undefined || row.tripId === null) return;
+            try {
+              const found = await publisher.findPagePost(tripLink(row.tripId));
+              if (found === null) {
+                // Not up: nothing more to look for.
+                await tx
+                  .update(pagePosts)
+                  .set({ attempts: 0, nextTryAt: null, updatedAt: now })
+                  .where(eq(pagePosts.id, row.id));
+                return;
+              }
+              await tx
+                .update(pagePosts)
+                .set({
+                  status: "posted",
+                  metaId: found.id,
+                  metaLink: found.link,
+                  postedAt: now,
+                  // Its words are not known: the steps make them the ride's now.
+                  wordsHash: null,
+                  ...settled,
+                  updatedAt: now,
+                })
+                .where(eq(pagePosts.id, row.id));
+              logger.warn({ network: "facebook" }, "found a post whose answer was lost");
+              if (row.status === "cancelled") {
+                await tx
+                  .update(trips)
+                  .set({
+                    pagesTakenOffAt: sql`coalesce(${trips.pagesTakenOffAt}, ${now.toISOString()}::timestamptz)`,
+                    updatedAt: now,
+                  })
+                  .where(eq(trips.id, row.tripId));
+              }
+            } catch (error) {
+              if (!(error instanceof PagePublishError)) throw error;
+              counts.failed += 1;
+              await tx
+                .update(pagePosts)
+                .set({
+                  nextTryAt: new Date(now.getTime() + pagePostTimes.removalEveryMinutes * 60_000),
+                  lastError: error.summary,
+                  updatedAt: now,
+                })
+                .where(eq(pagePosts.id, row.id));
+            }
+          });
+        }
+      }
+
       /** Does the step, under the row's lock; Meta's refusals are the caller's. */
       async function perform(
         tx: Transaction,
@@ -212,20 +300,7 @@ export function createPagePostingJob(dependencies: PagePostingJobDependencies) {
             return;
           case "cancel":
           case "skip": {
-            // A try whose answer was lost may have put it up: find it, so it
-            // is removed rather than left (Review Focus 3).
-            if (
-              network === "facebook" &&
-              row.attempts > 0 &&
-              tripId !== null &&
-              ride !== undefined
-            ) {
-              const found = await publisher.findPagePost(tripLink(tripId));
-              if (found !== null) {
-                await recordPosted(tx, row, found, ride);
-                return;
-              }
-            }
+            // Tries kept: `lookForLostPosts` finds one whose answer was lost.
             await tx
               .update(pagePosts)
               .set({
@@ -317,7 +392,7 @@ export function createPagePostingJob(dependencies: PagePostingJobDependencies) {
         );
 
         // A post someone took off by hand cannot be changed: it is gone.
-        if (kind === "change" && error.code === 100) {
+        if (kind === "change" && error.gone) {
           await removed(tx, row);
           return;
         }
@@ -399,6 +474,8 @@ export function createPagePostingJob(dependencies: PagePostingJobDependencies) {
         }
         if (giveUp) captureError(error, { job: "page-posts", network, step: kind });
       }
+
+      if (!stopped) await lookForLostPosts();
 
       const candidates = await db
         .select()
