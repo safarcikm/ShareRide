@@ -343,6 +343,21 @@ Not on PuffinRide's pages. Turn it on to post it on PuffinRide's
 Facebook and Instagram.
 ```
 
+As built (2026-11-29; the test API's switches and the ride's state
+answered by the picture script, `apps/mobile/e2e/pictures.spec.ts`):
+
+- Check and publish:
+  [phone](images/new-rides-on-our-pages/check-and-publish-phone-light.png),
+  [laptop](images/new-rides-on-our-pages/check-and-publish-laptop-light.png).
+- Share this ride, due:
+  [phone](images/new-rides-on-our-pages/share-this-ride-phone-light.png),
+  [laptop](images/new-rides-on-our-pages/share-this-ride-laptop-light.png).
+- The part in each state:
+  [off](images/new-rides-on-our-pages/part-off-phone.png),
+  [due](images/new-rides-on-our-pages/part-due-phone.png),
+  [posted](images/new-rides-on-our-pages/part-posted-phone.png),
+  [taken off](images/new-rides-on-our-pages/part-taken-off-phone.png).
+
 Console, Settings:
 
 ```text

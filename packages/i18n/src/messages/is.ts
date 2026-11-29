@@ -1336,6 +1336,19 @@ export const is = {
   "pages.boxInstagram": "Birta hana líka á Instagram PuffinRide",
   "pages.boxHint":
     "Aðeins leiðin, dagurinn og tíminn, með hlekk. Aldrei nafnið þitt, mynd, bíll eða verð.",
+  // Share this ride's part (spec 38, 3.2, items 4 and 5), naming the networks it applies to.
+  "pages.heading": "Á síðum PuffinRide",
+  "pages.networks.both": "Facebook og Instagram",
+  "pages.networks.facebook": "Facebook",
+  "pages.networks.instagram": "Instagram",
+  "pages.off":
+    "Ekki á síðum PuffinRide. Kveiktu á þessu til að birta hana á {networks} PuffinRide.",
+  "pages.due": "Hún fer á {networks} PuffinRide um kl. {time}.",
+  "pages.posted": "Á {networks} PuffinRide frá kl. {time}.",
+  "pages.see": "Sjá hana á Facebook",
+  "pages.takenOff": "Tekin af síðum PuffinRide.",
+  "pages.removingPost": "Við fjarlægjum færsluna á Facebook innan fárra mínútna.",
+  "pages.storyEnds": "Story á Instagram hverfur sjálf innan sólarhrings.",
   "shareRide.story": "Story á Instagram",
   "shareRide.storyHint":
     "Mynd af ferðinni í story. Instagram tekur ekki hlekki í færslum, svo bættu hlekknum við með hlekkjalímmiða.",

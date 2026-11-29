@@ -1324,6 +1324,18 @@ export const en = {
   "pages.boxInstagram": "Also post it on PuffinRide's Instagram",
   "pages.boxHint":
     "Only the route, the day and the time, with a link. Never your name, photo, car or price.",
+  // Share this ride's part (spec 38, 3.2, items 4 and 5), naming the networks it applies to.
+  "pages.heading": "On PuffinRide's pages",
+  "pages.networks.both": "Facebook and Instagram",
+  "pages.networks.facebook": "Facebook",
+  "pages.networks.instagram": "Instagram",
+  "pages.off": "Not on PuffinRide's pages. Turn it on to post it on PuffinRide's {networks}.",
+  "pages.due": "It goes on PuffinRide's {networks} at about {time}.",
+  "pages.posted": "On PuffinRide's {networks} since {time}.",
+  "pages.see": "See it on Facebook",
+  "pages.takenOff": "Taken off PuffinRide's pages.",
+  "pages.removingPost": "We remove the Facebook post within a few minutes.",
+  "pages.storyEnds": "The Instagram story ends by itself within 24 hours.",
   "shareRide.story": "Story on Instagram",
   "shareRide.storyHint":
     "A picture of your ride for your story. Instagram doesn't take links in posts, so add the link with a link sticker.",
