@@ -88,3 +88,4 @@ Statuses: `Proposed`, `Accepted`, `Rejected`, `Deprecated`, `Superseded by ADR N
 | [0055](0055-show-the-phone-apps-on-the-website-per-store.md) | Show the phone apps on the website, switched on per store in the console | Accepted |
 | [0056](0056-keep-apples-token-to-end-sign-in-with-apple.md) | Keep Apple's refresh token to end Sign in with Apple with the account | Accepted |
 | [0057](0057-a-switch-for-the-festive-days-on-the-front-page.md) | A switch for the festive days on the front page | Accepted |
+| [0058](0058-post-new-rides-through-metas-graph-api.md) | Post new rides on our own Facebook Page and Instagram through Meta's Graph API | Proposed |
