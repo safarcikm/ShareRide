@@ -201,6 +201,9 @@ describe("the channels of each kind (spec 7, 3.3 and 3.4)", () => {
     ["feedback_replied", true, "always", false],
     ["announcement", true, "always", false],
     ["announcement_test", true, "always", false],
+    // To every operator, by email only: they need action (spec 38, 3.6, item 5).
+    ["pages_token_stopped", false, "always", false],
+    ["pages_remove_by_hand", false, "always", false],
   ] as const)("%s: push %s, email %s, SMS %s", (kind, push, email, sms) => {
     expect(notificationRules[kind]).toEqual({ push, email, sms });
   });

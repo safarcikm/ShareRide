@@ -49,6 +49,9 @@ export const outboxEventTypes = [
   "AnnouncementTested",
   // An operator used a recovery code (spec 22, R22.4).
   "ConsoleRecovered",
+  // Meta refused the Page's token, and a post or story to remove by hand (spec 38, 3.6).
+  "PagesTokenStopped",
+  "PagesHandOver",
 ] as const;
 export type OutboxEventType = (typeof outboxEventTypes)[number];
 

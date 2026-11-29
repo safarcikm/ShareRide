@@ -1819,6 +1819,19 @@ export const en = {
   "notify.newMembersOpen": "Open the console",
   "notify.newMembersFooter":
     "You get this email because you turned on emails about new members in the PuffinRide console. Turn them off there, under Emails to you.",
+  "notify.pagesTokenStopped": "PuffinRide can't post on Facebook and Instagram",
+  "notify.pagesTokenStoppedBody":
+    "Meta says the Page's token no longer works, so PuffinRide has stopped posting new rides on its Facebook Page and Instagram. Posts that are up stay as they are.\n\nMake a new token and put it in Render as META_PAGE_TOKEN. Posting starts again by itself.",
+  "notify.pagesSteps": "See the steps",
+  "notify.pagesRemoveByHand": "Remove a post by hand",
+  "notify.pagesRemoveFacebookBody":
+    "PuffinRide has tried for 24 hours to remove its Facebook post of this ride, and Meta has not taken it. Please remove it on the Page.",
+  "notify.pagesRemoveStoryBody":
+    "The driver of this ride no longer wants it on PuffinRide's pages, and an app cannot remove an Instagram story. Please remove the story in Instagram. It ends by itself 24 hours after it went up.",
+  "notify.pagesRide": "The ride: {route}, {when}.",
+  "notify.pagesOpenPost": "Open the post",
+  "notify.pagesOpenInstagram": "Open Instagram",
+  "notify.pagesFooter": "You get this email because you can use the PuffinRide console.",
   "notify.privacyRequestAnswered": "The answer to your question about your data",
   "notify.privacyRequestAnsweredBody":
     "You asked us about your data on {date}. Here is our answer:",
@@ -2280,6 +2293,8 @@ export const en = {
   "export.value.kind.announcement_test": "Test of an announcement",
   "export.value.kind.switch_still_off": "A switch is still off",
   "export.value.kind.new_members": "New members joined",
+  "export.value.kind.pages_token_stopped": "Posting on Facebook and Instagram stopped",
+  "export.value.kind.pages_remove_by_hand": "A post to remove by hand",
   "export.value.kind.warning": "Warning",
   "export.value.kind.content_hidden": "Content removed",
   "export.value.kind.suspension": "Suspension",
@@ -2689,6 +2704,17 @@ export const en = {
   "admin.settings.group.apps": "Phone apps",
   "admin.settings.group.front_page": "Front page",
   "admin.settings.group.pages": "Facebook and Instagram",
+  "admin.settings.pages.status": "How posting stands",
+  "admin.settings.pages.lastPost": "Last post on Facebook: {when}",
+  "admin.settings.pages.lastStory": "Last story on Instagram: {when}",
+  "admin.settings.pages.noneYet": "none yet",
+  "admin.settings.pages.facebookNotSetUp": "Facebook: Not set up: the token is missing.",
+  "admin.settings.pages.instagramNotSetUp": "Instagram: Not set up: the token is missing.",
+  "admin.settings.pages.lastProblem": "Last problem: {problem}, {when}",
+  "admin.settings.pages.noProblem": "Last problem: none",
+  "admin.settings.pages.stopped":
+    "Stopped since {when}: Meta says the token no longer works. Posting starts again once a new token is in Render.",
+  "admin.settings.pages.loadFailed": "Could not read how posting stands.",
   "admin.settings.groupNote.terms":
     "The terms of service state these values. Publish new terms with a change, or the terms and the app will disagree.",
   "admin.settings.group.switches": "Switches for emergencies",

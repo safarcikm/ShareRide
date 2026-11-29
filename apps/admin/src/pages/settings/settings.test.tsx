@@ -1,10 +1,12 @@
 import {
   adminChangeSettingRoute,
   adminMeRoute,
+  adminPagesRoute,
   adminPreviewSettingRoute,
   adminSettingsHistoryRoute,
   adminSettingsRoute,
   type AdminMe,
+  type AdminPages,
   type AdminSetting,
   type AdminSettingChange,
 } from "@shareride/contracts";
@@ -132,7 +134,17 @@ const changeOf = (more: Partial<AdminSettingChange> = {}): AdminSettingChange =>
   ...more,
 });
 
-function start(path = "/admin/settings") {
+/** Posting set up on Facebook, not on Instagram, and nothing posted yet (spec 38, 3.6). */
+const notYet: AdminPages = {
+  networks: [
+    { network: "facebook", configured: true, lastPostAt: null },
+    { network: "instagram", configured: false, lastPostAt: null },
+  ],
+  lastProblem: null,
+  stoppedAt: null,
+};
+
+function start(path = "/admin/settings", pages: AdminPages = notYet) {
   window.history.replaceState(null, "", path);
   const api = createFakeApi();
   const state = {
@@ -155,6 +167,7 @@ function start(path = "/admin/settings") {
     history: [changeOf()],
   };
   api.on(adminMeRoute, { status: 200, data: anna });
+  api.on(adminPagesRoute, { status: 200, data: pages });
   api.on(adminSettingsRoute, () => ({
     status: 200,
     data: { version: state.version, settings: state.settings },
@@ -443,5 +456,38 @@ describe("the Settings page", () => {
     expect(instagram.getByText("Off")).toBeTruthy();
     fireEvent.click(instagram.getByRole("button", { name: "Change Post new rides on Instagram" }));
     expect(instagram.getByText("Changes from Off to On.")).toBeTruthy();
+  });
+
+  it("says under the switches what is set up, and that nothing went out yet (spec 38, 3.6)", async () => {
+    start();
+    const status = await screen.findByRole("list", { name: "How posting stands" });
+    const lines = within(status);
+    expect(await lines.findByText("Last post on Facebook: none yet")).toBeTruthy();
+    expect(lines.getByText("Instagram: Not set up: the token is missing.")).toBeTruthy();
+    expect(lines.getByText("Last problem: none")).toBeTruthy();
+  });
+
+  it("gives the last post, story and problem, and says when Meta refused the token", async () => {
+    const at = "2026-11-29T14:20:00.000Z";
+    start("/admin/settings", {
+      networks: [
+        { network: "facebook", configured: true, lastPostAt: at },
+        { network: "instagram", configured: true, lastPostAt: at },
+      ],
+      lastProblem: { text: "facebook 190/OAuthException", at },
+      stoppedAt: at,
+    });
+    const status = await screen.findByRole("list", { name: "How posting stands" });
+    const lines = within(status);
+    expect(await lines.findByText("Last post on Facebook: 29 November 2026 at 14:20")).toBeTruthy();
+    expect(lines.getByText("Last story on Instagram: 29 November 2026 at 14:20")).toBeTruthy();
+    expect(
+      lines.getByText("Last problem: facebook 190/OAuthException, 29 November 2026 at 14:20"),
+    ).toBeTruthy();
+    expect(
+      lines.getByText(
+        "Stopped since 29 November 2026 at 14:20: Meta says the token no longer works. Posting starts again once a new token is in Render.",
+      ),
+    ).toBeTruthy();
   });
 });

@@ -1839,6 +1839,19 @@ export const is = {
   "notify.newMembersOpen": "Opna stjórnborðið",
   "notify.newMembersFooter":
     "Þú færð þennan póst því þú kveiktir á pósti um nýja notendur í stjórnborði PuffinRide. Þú slekkur á honum þar, undir Tölvupóstur til þín.",
+  "notify.pagesTokenStopped": "PuffinRide getur ekki birt á Facebook og Instagram",
+  "notify.pagesTokenStoppedBody":
+    "Meta segir að aðgangslykill síðunnar virki ekki lengur, svo PuffinRide er hætt að birta nýjar ferðir á Facebook-síðu sinni og Instagram. Færslur sem eru uppi standa eins og þær eru.\n\nBúðu til nýjan lykil og settu hann í Render sem META_PAGE_TOKEN. Birtingar hefjast þá aftur af sjálfu sér.",
+  "notify.pagesSteps": "Sjá skrefin",
+  "notify.pagesRemoveByHand": "Fjarlægðu færslu handvirkt",
+  "notify.pagesRemoveFacebookBody":
+    "PuffinRide hefur reynt í sólarhring að fjarlægja Facebook-færslu sína um þessa ferð og Meta hefur ekki tekið við því. Vinsamlegast fjarlægðu hana á síðunni.",
+  "notify.pagesRemoveStoryBody":
+    "Bílstjóri þessarar ferðar vill hana ekki lengur á síðum PuffinRide, og app getur ekki fjarlægt sögu á Instagram. Vinsamlegast fjarlægðu söguna á Instagram. Hún hverfur af sjálfu sér sólarhring eftir að hún birtist.",
+  "notify.pagesRide": "Ferðin: {route}, {when}.",
+  "notify.pagesOpenPost": "Opna færsluna",
+  "notify.pagesOpenInstagram": "Opna Instagram",
+  "notify.pagesFooter": "Þú færð þennan póst af því að þú hefur aðgang að stjórnborði PuffinRide.",
   "notify.privacyRequestAnswered": "Svar við spurningu þinni um gögnin þín",
   "notify.privacyRequestAnsweredBody":
     "Þú spurðir okkur um gögnin þín þann {date}. Hér er svarið okkar:",
@@ -2293,6 +2306,8 @@ export const is = {
   "export.value.kind.announcement_test": "Prófun á tilkynningu",
   "export.value.kind.switch_still_off": "Rofi er enn óvirkur",
   "export.value.kind.new_members": "Nýir notendur",
+  "export.value.kind.pages_token_stopped": "Birtingar á Facebook og Instagram stöðvuðust",
+  "export.value.kind.pages_remove_by_hand": "Færsla til að fjarlægja handvirkt",
   "export.value.kind.warning": "Viðvörun",
   "export.value.kind.content_hidden": "Efni fjarlægt",
   "export.value.kind.suspension": "Lokun aðgangs",
@@ -2709,6 +2724,17 @@ export const is = {
   "admin.settings.group.apps": "Símaöpp",
   "admin.settings.group.front_page": "Forsíða",
   "admin.settings.group.pages": "Facebook og Instagram",
+  "admin.settings.pages.status": "Staða birtinga",
+  "admin.settings.pages.lastPost": "Síðasta færsla á Facebook: {when}",
+  "admin.settings.pages.lastStory": "Síðasta saga á Instagram: {when}",
+  "admin.settings.pages.noneYet": "engin enn",
+  "admin.settings.pages.facebookNotSetUp": "Facebook: Ekki uppsett: aðgangslykilinn vantar.",
+  "admin.settings.pages.instagramNotSetUp": "Instagram: Ekki uppsett: aðgangslykilinn vantar.",
+  "admin.settings.pages.lastProblem": "Síðasta vandamál: {problem}, {when}",
+  "admin.settings.pages.noProblem": "Síðasta vandamál: ekkert",
+  "admin.settings.pages.stopped":
+    "Stöðvað frá {when}: Meta segir að aðgangslykillinn virki ekki lengur. Birtingar hefjast aftur þegar nýr lykill er kominn í Render.",
+  "admin.settings.pages.loadFailed": "Ekki tókst að lesa stöðu birtinga.",
   "admin.settings.groupNote.terms":
     "Þessi gildi standa í notkunarskilmálunum. Birtu nýja skilmála með breytingu, annars ber skilmálunum og appinu ekki saman.",
   "admin.settings.group.switches": "Neyðarrofar",

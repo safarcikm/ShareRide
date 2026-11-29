@@ -3,6 +3,7 @@ export * from "./admin-disputes.ts";
 export * from "./admin-emails.ts";
 export * from "./admin-home.ts";
 export * from "./admin-meeting-points.ts";
+export * from "./admin-pages.ts";
 export * from "./admin-reliability.ts";
 export * from "./admin-reports.ts";
 export * from "./admin-users.ts";

@@ -145,6 +145,7 @@ import {
   registerNotificationRoutes,
   registerOwnEmailAdminRoutes,
 } from "./modules/notifications/index.ts";
+import { registerPagesAdminRoutes } from "./modules/pages/routes.ts";
 import { createPaymentService, registerPaymentRoutes } from "./modules/payments/index.ts";
 import {
   createDeletionService,
@@ -806,6 +807,7 @@ export function createApp(dependencies: AppDependencies): OpenAPIHono<AppEnv> {
     );
     registerNotificationRoutes(app, { ...features, requireAuth });
     registerOwnEmailAdminRoutes(app, { ...features, requireOperator });
+    registerPagesAdminRoutes(app, { db: features.db, pagesConfigured, requireOperator });
     registerSafetyRoutes(
       app,
       {

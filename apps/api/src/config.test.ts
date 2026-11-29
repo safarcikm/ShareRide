@@ -79,7 +79,64 @@ describe("loadConfig", () => {
       searchEngines: { indexable: false, siteOrigin: null },
       analytics: null,
       oldestAppVersion: null,
+      pages: null,
     });
+  });
+
+  it("posts on the Page with its ID and token, and on Instagram with its account (spec 38)", () => {
+    const meta = {
+      WEB_APP_URL: "https://puffinride.is",
+      API_ORIGIN: "https://puffinride.is",
+      META_PAGE_ID: "111",
+      META_PAGE_TOKEN: "EAAG-made-up-page-token",
+      META_INSTAGRAM_ID: "17841400000000000",
+    };
+    expect(loadConfig(valid).pages).toBeNull();
+    expect(loadConfig({ ...valid, ...meta }).pages).toEqual({
+      pageId: "111",
+      token: "EAAG-made-up-page-token",
+      instagramId: "17841400000000000",
+      webAppUrl: "https://puffinride.is",
+      apiOrigin: "https://puffinride.is",
+    });
+    // Without its account, Instagram is not set up; Facebook still is.
+    expect(loadConfig({ ...valid, ...meta, META_INSTAGRAM_ID: "" }).pages).toEqual({
+      pageId: "111",
+      token: "EAAG-made-up-page-token",
+      instagramId: null,
+      webAppUrl: "https://puffinride.is",
+      apiOrigin: "https://puffinride.is",
+    });
+    // Render's empty secret entries: no token, no posting.
+    expect(loadConfig({ ...valid, ...meta, META_PAGE_TOKEN: "" }).pages).toBeNull();
+    expect(() => loadConfig({ ...valid, ...meta, META_PAGE_ID: "my-page" })).toThrow(
+      "META_PAGE_ID: invalid",
+    );
+  });
+
+  it("needs the Page's ID and both addresses with its token, in production only (R38.5)", () => {
+    const token = { META_PAGE_TOKEN: "EAAG-made-up-page-token" };
+    try {
+      loadConfig({ ...valid, ...token });
+      expect.unreachable();
+    } catch (error) {
+      expect((error as ConfigError).problems).toEqual([
+        "META_PAGE_ID: needed when META_PAGE_TOKEN is set",
+        "WEB_APP_URL: needed when META_PAGE_TOKEN is set",
+        "API_ORIGIN: needed when META_PAGE_TOKEN is set",
+      ]);
+    }
+    for (const environment of [{ ...valid, APP_ENV: "staging" }, development]) {
+      try {
+        loadConfig({ ...environment, ...token, META_PAGE_ID: "111" });
+        expect.unreachable();
+      } catch (error) {
+        expect((error as ConfigError).problems).toEqual([
+          "META_PAGE_TOKEN: only production posts on the Page and Instagram (spec 38, R38.5)",
+        ]);
+        expect((error as ConfigError).message).not.toContain(token.META_PAGE_TOKEN);
+      }
+    }
   });
 
   it("turns on Google Analytics with its measurement ID, which must look like one (spec 23)", () => {

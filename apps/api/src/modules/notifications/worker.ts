@@ -77,6 +77,7 @@ import { SmsMaybeSent, type SmsSender } from "../../platform/sms.ts";
 import { announcementReaders } from "../beta/announcements.ts";
 import { methodOf, type Queryable, type Transaction } from "../bookings/seats.ts";
 import { quickOf } from "../chat/service.ts";
+import { handOverFactsOf } from "../pages/notices.ts";
 import { isHidden, shown } from "../privacy/hidden.ts";
 import { cancellationSettingsIn } from "../settings/rule-settings.ts";
 import { answerByOf, disputesOf } from "../trip-day/disputes.ts";
@@ -842,6 +843,25 @@ async function operatorFactsOf(
       email: row.emailVerifiedAt === null ? null : row.email,
     } as const;
   }
+  if (kind === "pages_token_stopped" || kind === "pages_remove_by_hand") {
+    // In English, the console's language (spec 10), whatever the operator's app is in.
+    const english = { ...common, locale: "en" } as const;
+    const email = row.emailVerifiedAt === null ? null : row.email;
+    if (kind === "pages_token_stopped") {
+      const facts: OperatorNoticeFacts = { kind };
+      return { ...english, facts, current: canUseConsole(row), email } as const;
+    }
+    if (notification.pagePostId === null) return undefined;
+    const found = await handOverFactsOf(q, notification.pagePostId);
+    if (found === undefined) return undefined;
+    const facts: OperatorNoticeFacts = {
+      kind,
+      network: found.network,
+      link: found.link,
+      ride: found.ride,
+    };
+    return { ...english, facts, current: found.owed && canUseConsole(row), email } as const;
+  }
   if (kind === "new_members") {
     // Only while the operator still wants it and may use the console (spec 25).
     const counted = await newMembersFactsOf(q, notification);
@@ -1262,6 +1282,7 @@ export function createNotificationWorker(dependencies: {
       readonly feedbackId?: string;
       readonly announcementId?: string;
       readonly meetingPointId?: string;
+      readonly pagePostId?: string;
     },
     key: string,
     now: Date,
@@ -1282,6 +1303,7 @@ export function createNotificationWorker(dependencies: {
         feedbackId: notification.feedbackId ?? null,
         announcementId: notification.announcementId ?? null,
         meetingPointId: notification.meetingPointId ?? null,
+        pagePostId: notification.pagePostId ?? null,
         uniqueKey: `${key}:${kind}:${recipientId}`,
         createdAt: now,
         updatedAt: now,
@@ -1876,6 +1898,32 @@ export function createNotificationWorker(dependencies: {
         key,
         now,
       );
+      return;
+    }
+    if (type === "PagesTokenStopped" || type === "PagesHandOver") {
+      // Every operator with the console role, always: they need action (spec 38, 3.6, item 5).
+      const pagePostId = type === "PagesHandOver" ? idIn(event.payload, "pagePostId") : undefined;
+      if (type === "PagesHandOver" && pagePostId === undefined) return;
+      const operators = await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(
+          and(eq(users.status, "active"), sql`${users.roles} @> array[${operatorRole}]::text[]`),
+        );
+      const kind = type === "PagesTokenStopped" ? "pages_token_stopped" : "pages_remove_by_hand";
+      for (const operator of operators) {
+        await add(
+          tx,
+          {
+            kind,
+            to: null,
+            recipientId: operator.id,
+            ...(pagePostId === undefined ? {} : { pagePostId }),
+          },
+          key,
+          now,
+        );
+      }
       return;
     }
     if (type === "ReportFiled") {

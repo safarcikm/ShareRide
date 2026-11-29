@@ -17,6 +17,17 @@ const attributes = (html: string, name: string) =>
   [...html.matchAll(new RegExp(`\\s${name}="([^"]*)"`, "g"))].map((match) => match[1] ?? "");
 
 describe("emailContent (spec 24)", () => {
+  it("links to a page elsewhere by its own address, such as a post to remove by hand (spec 38)", () => {
+    const post = "https://www.facebook.com/111/posts/222";
+    const email = emailContent(
+      { ...confirmed, path: post, open: "Open the post" },
+      "en",
+      webAppUrl,
+    );
+    expect(email.text).toContain(`Open the post: ${post}`);
+    expect(attributes(email.html, "href")).toContain(post);
+  });
+
   describe("the plain text (3.5)", () => {
     it("gives the title, the words, the link and the footer, with the web app's address", () => {
       const email = emailContent(confirmed, "en", webAppUrl);
