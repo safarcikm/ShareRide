@@ -163,7 +163,7 @@ export async function publicPages(db: Database): Promise<string[]> {
  * sample), which is kept out of the index; or `notFound` for one the page
  * says it cannot find (unknown, not an ID, or a point the app does not
  * show), which answers 404, so Google drops it rather than calling it a
- * soft 404 (3.6, item 9).
+ * soft 404 (3.12, item 2).
  */
 export type PageSubject =
   | {

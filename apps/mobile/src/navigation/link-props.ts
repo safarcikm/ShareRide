@@ -32,11 +32,20 @@ function namedLanguage(): Locale | null {
   }
 }
 
-/** An address with `lang` added, unless it names one already. */
+/** An address with `lang` added before any `#`, unless it names one already. */
 function inLanguage(address: string, lang: Locale | null): string {
-  if (lang === null || /[?&]lang=/.test(address)) return address;
-  return `${address}${address.includes("?") ? "&" : "?"}lang=${lang}`;
+  const hashAt = address.indexOf("#");
+  const [base, hash] =
+    hashAt < 0 ? [address, ""] : [address.slice(0, hashAt), address.slice(hashAt)];
+  if (lang === null || /[?&]lang=/.test(base)) return address;
+  return `${base}${base.includes("?") ? "&" : "?"}lang=${lang}${hash}`;
 }
+
+/**
+ * The `href` of a link within the app on the web: the address, naming the
+ * language the page's address names, if it names one (spec 23, 3.5).
+ */
+export const webHref = (address: string): string => inLanguage(address, namedLanguage());
 
 /** The parts of a click a link looks at; a press on a phone has none. */
 interface Click {
@@ -79,7 +88,7 @@ export function linkProps(
   };
   if (Platform.OS !== "web") return { onPress: open };
   return {
-    href: inLanguage(addressOf(href), namedLanguage()),
+    href: webHref(addressOf(href)),
     onPress: (event) => {
       const modified =
         event?.metaKey === true ||

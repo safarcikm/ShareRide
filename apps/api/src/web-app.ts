@@ -133,7 +133,7 @@ async function readPage(root: string): Promise<string | undefined> {
  * Which answers search engines may index is the app's middleware's to say
  * (spec 23, R23.6; trip pages, R4.6, add a robots tag of their own too);
  * this adds one for a meeting point or place that is not listed (3.6), and
- * answers 404 for one the page cannot find (3.6, item 9).
+ * answers 404 for one the page cannot find (3.12, item 2).
  * A shared ride's page gets its own link preview (3.10), and each public
  * page its text for readers that do not run the app (3.11). While the App
  * Store's page is public, every page carries Apple's banner, and `/app`
@@ -198,7 +198,7 @@ export function createWebApp(
     // A shared ride's address gets a link preview of its own (spec 23, 3.10).
     const ride = await findRide?.(c.req.path, (name) => c.req.query(name));
     // A meeting point or place the sitemap does not list stays out of the
-    // index; one the page cannot find answers 404, not a soft 404 (3.6, item 9).
+    // index; one the page cannot find answers 404, not a soft 404 (3.12, item 2).
     const listed = isListed(subject);
     if (!listed) c.header("X-Robots-Tag", noIndex);
     // About's section on the CO2 a shared ride saves says the value in force (spec 34, 3.9).

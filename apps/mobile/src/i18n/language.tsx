@@ -36,11 +36,29 @@ function addressLocale(): Locale | null {
 }
 
 /**
+ * On the web, a language the person picks takes the place of the one the
+ * address names, if it names one, so the address, its links and a reload
+ * show the language on screen (spec 23, 3.5 and 3.12). The router's state
+ * in the history entry stays as it is.
+ */
+function nameInAddress(locale: Locale): void {
+  if (Platform.OS !== "web") return;
+  try {
+    const url = new URL(globalThis.location.href);
+    if (localeFromQuery(url.search) === null) return;
+    url.searchParams.set("lang", locale);
+    globalThis.history.replaceState(globalThis.history.state, "", url.href);
+  } catch {
+    // An address that cannot change keeps its language; the screen still switches.
+  }
+}
+
+/**
  * The app language: the device's language if Icelandic or English, otherwise
  * English, until the person picks one; the choice is saved on the device.
  * On the web an address with `?lang=is` or `?lang=en`, as search engines
  * list them, opens in that language for the visit, before a saved choice
- * (spec 23, 3.5); picking one still saves it.
+ * (spec 23, 3.5); picking one still saves it, and names it in the address.
  */
 export function LanguageProvider({ children }: { readonly children: ReactNode }) {
   const [named] = useState(addressLocale);
@@ -67,6 +85,7 @@ export function LanguageProvider({ children }: { readonly children: ReactNode })
       locale,
       t: createTranslator(locale),
       setLocale: (next) => {
+        nameInAddress(next);
         setLocaleState(next);
         void writePreference(storageKey, next);
       },

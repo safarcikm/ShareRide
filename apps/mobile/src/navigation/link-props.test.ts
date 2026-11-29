@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { Linking, Platform } from "react-native";
-import { addressOf, externalLinkProps, linkProps } from "./link-props";
+import { addressOf, externalLinkProps, linkProps, webHref } from "./link-props";
 
 jest.mock("expo-router", () => ({ router: { push: jest.fn(), replace: jest.fn() } }));
 
@@ -68,6 +68,14 @@ describe("a link on a page whose address names its language (spec 23, 3.5)", () 
     ).toBe("/people/p?from=trip&lang=is");
     at("?fromStop=1&lang=en");
     expect(linkProps("/").href).toBe("/?lang=en");
+  });
+
+  it("puts it before a part of the page, which stays last", () => {
+    jest.replaceProperty(Platform, "OS", "web");
+    at("?lang=is");
+    expect(linkProps("/about#co2").href).toBe("/about?lang=is#co2");
+    expect(webHref("/my-rides?tab=past#top")).toBe("/my-rides?tab=past&lang=is#top");
+    expect(webHref("/about?lang=en#co2")).toBe("/about?lang=en#co2");
   });
 
   it("opens the screen within the app as before, at the address without it", () => {

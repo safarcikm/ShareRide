@@ -463,8 +463,10 @@ five reasons. What each means, and what the site does about it:
    app, and the app's links, unlike the first answer's text (3.11), went
    to the plain address, so an Icelandic page linked to pages Google read
    in English. On the web, a link on a page whose address names its
-   language names it too; a plain click still opens the screen within the
-   app as before.
+   language names it too, the menu's included; a plain click still opens
+   the screen within the app as before. Picking the other language on such
+   a page names it in the address, so the address, the links and a reload
+   agree with the screen.
 2. **A page the app cannot find answers 404,** so a point retired later
    is not the next soft 404. A meeting point or place
    address that is unknown, not an ID, or a point the app does not show
