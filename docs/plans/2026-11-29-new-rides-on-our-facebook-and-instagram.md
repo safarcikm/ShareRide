@@ -319,3 +319,70 @@ Each run: stop if `page_posting_state.stoppedTokenFingerprint` equals this token
   switches on.
 - Move this plan's row in `docs/plans/README.md` to Built, and spec 38's
   status with it.
+
+## As built: the calls made while building
+
+The calls made where the plan or the spec left a choice, in the order they were made, each with what it costs if wrong. The final review (a fresh reviewer, 2026-11-29) found no Critical issue; its five Important findings were fixed in #333, each with a test that failed first.
+
+- **Task 2:** the app's pages.* screen texts are added with the screens in PR 4 (Tasks 11-12), not here — keeps PR 1 to what it uses — cost if wrong: none.
+- **Task 2:** RidePostInput.departsAt is Date | null (no when line), so spec 28's postText keeps working for a trip without times — cost if wrong: none.
+- **Task 4:** anonymising a trip deletes its page_posts rows that owe nothing and keeps only a Facebook post still up (status posted), with trip_id null — the plan said only "set trip_id to null"; this leaves no orphan rows of removed posts or ended stories — cost if wrong: none, those rows mean nothing once the trip is anonymous.
+- **Task 4:** trips.post_on_pages is not added to Download my data — a choice of networks, shown in Share this ride; the export lists the trip's route and times already — cost if wrong: a small export addition later.
+- **Task 4:** migration named 0069_page_posts with drizzle-kit --name, meta files formatted with Prettier as earlier ones are.
+- **Task 5:** a ride that went up keeps its Share this ride part (state posted or taken_off) while both console switches are off — spec 3.2 item 4 says the part is left out when both switches are off, but spec 7 says the driver can object at any time with one tap; the objection wins — cost if wrong: the part shows on posted rides after the operator turns posting off.
+- **Task 5:** turning posting on again after turning it off before due makes the rows due at the later of their old due time and a minute from now — "puts it back" (3.2 item 5) keeps the 15-minute wait; a ride never ticked is due a minute later (item 4) — cost if wrong: a re-enabled ride waits up to 15 minutes.
+- **Task 5:** a network given up or skipped stays so when posting is turned on; the switch's state is "off" only for networks never tried or cancelled — a ride is posted once a network (3.1) — cost if wrong: none.
+- **Task 5:** wordsHashOf moves to Task 8, where the job first uses it; store.ts is choice.ts's pagePostsOf here — YAGNI within PR 2 — cost if wrong: none.
+- **Task 5:** tooLateToPost(departsAt, now) added to the domain's limits.ts (tested) and used by pagePostStep and pagesOf, so the 2-hour rule is one function — cost if wrong: none.
+- **Task 5:** setPages on a draft answers 404 (as the route's contract says), on a trip not published 409 pages_not_changeable.
+- **Task 6:** the link block ("Hlekkur í prófíl", then "puffinride.is") goes under the stops, not between the day and the stops — still under the day and time (3.4), and the ride's words stay together — cost if wrong: a layout change.
+- **Task 6:** when the words would reach into the mountains, storySvg drops a line of stops at a time, down to none, with layOutStory's new stopLines option — the tallest sample with Link in bio needs it — cost if wrong: an extreme ride's story names fewer stops.
+- **Task 7:** Graph API pinned to v26.0, the newest in Meta's changelog when built — cost if wrong: one constant to bump.
+- **Task 7:** the token goes in a POST's form and in the query of a GET or DELETE (they have no body); the client logs no URL and error reports drop URL queries (urlQueryParams false, scrubErrorBreadcrumb) — cost if wrong: switch to the Authorization header.
+- **Task 7:** removing a post Meta says does not exist (code 100) counts as removed; the contract test checks Meta's answer — cost if wrong: a removal retried until handed over. (Changed in #333: only code 100 with subcode 33 means it does not exist.)
+- **Task 7:** a lost Facebook post is adopted by reading the Page's 25 latest published_posts and matching the attachment's link — cost if wrong: a duplicate post when more than 25 posts went up since.
+- **Task 7:** META_PAGE_TOKEN outside production (staging, local) is a config error, not only "not set up" — R38.5 "only production holds the tokens" — cost if wrong: a developer cannot try a test Page locally without changing APP_ENV.
+- **Task 7:** the contract test makes the unpublished post and the story container with raw calls (the client never makes unpublished posts or leaves a container); the story part needs META_TEST_IMAGE_URL, a public JPEG — cost if wrong: none.
+- **Task 8:** the job reads every waiting row with its ride first, and locks (for update skip locked) only the rows with something to do, one transaction each, held while Meta is called — cost if wrong: a slow story holds one connection up to ~90 s.
+- **Task 8:** a Facebook post tried again after any failed try first looks for its post (findPagePost), as the row keeps no maybeDone flag — cost if wrong: one extra read per retry.
+- **Task 8:** a Facebook row skipped or cancelled after a failed try first looks for a post a lost answer made, and adopts it so the next run removes it — cost if wrong: none. (Changed in #333: the search is its own pass at the start of each run, for rows cancelled, skipped or given up; see the Final lines.)
+- **Task 8:** a story whose publish answer was lost (maybeDone) is given up, not tried again — an app cannot remove a second story — cost if wrong: a ride without its story.
+- **Task 8:** while stopped by error 190, removals are still tried (3.5: "also while the token is broken"); a 190 on a post or change counts no try, so posts wait for the new token — cost if wrong: none.
+- **Task 8:** a change refused with code 100 counts the post as removed (taken off by hand); a change failing after 4 tries keeps the post as it is, reported once — cost if wrong: a post with old words until it is removed. (Changed in #333: only code 100 with subcode 33.)
+- **Task 8:** with META_PAGE_TOKEN, WEB_APP_URL and API_ORIGIN are needed too, and config.pages carries both (the post's link, the story's picture) — cost if wrong: none.
+- **Task 8:** server.ts now gives the app pagesConfigured (Facebook with the token, Instagram with its account too), so /v1/config names the networks once the switches are on — cost if wrong: none.
+- **Task 8:** the token fingerprint is the keyed hash (AUTH_SECRET) of the token, purpose meta-page-token — cost if wrong: none.
+- **Task 8:** a removal failing 24 hours only sets handed_over_at here; the operator's email comes with Task 9's event in the same write.
+- **Task 9:** the console route is GET /admin/v1/pages, the console's own prefix (as /admin/v1/me/emails), not /v1/admin/pages — cost if wrong: none.
+- **Task 9:** both notices go in English whatever the operator's language (the console's language, spec 10; the brief says English); their texts exist in Icelandic too, as every key must — cost if wrong: an Icelandic operator reads English.
+- **Task 9:** an email's link may be an outside https address (the Facebook post, Instagram, the runbook on GitHub); email-content keeps it as it is — cost if wrong: none.
+- **Task 9:** "stopped" in the console is stoppedAt set; the job clears it within a minute of a new token — cost if wrong: the console says stopped for up to a minute after the token is replaced.
+- **Task 9:** the new kinds need migration 0070_page_notices (the kind checks), generated by drizzle-kit.
+- **Task 9:** the notices test was written before the code but run first after it — the worker would not compile without the handlers; the route and console tests were seen failing first.
+- **Task 10:** the markdown lint's 14 issues are all in the git-ignored ledger and briefs; the committed docs have none — cost if wrong: none.
+- **Task 11:** the box sits in the footer bar, right above Publish ride, so the driver sees it as they publish; Delete draft stays last in the screen (R31.3) — cost if wrong: a taller bar on small phones.
+- **Task 11:** added a test for Instagram alone and one for Publish with both switches off (sends postOnPages: []), the spec's three wordings and "left out" — cost if wrong: none.
+- **Task 11:** worked on a local branch pages-app while PR 3 (#332) waits for its checks, so PR 3 gets no PR 4 commits — cost if wrong: none.
+- **Task 12:** "We remove the Facebook post…" and "The Instagram story ends…" show as the driver turns it off (spec 3.2, item 5: "Turning it off after posting says"), not every later visit, when they would be stale — cost if wrong: a driver opening the screen later reads only "Taken off PuffinRide's pages."
+- **Task 12:** "since 14:20" is the time only, as the spec writes it, even for a post of an earlier day — cost if wrong: a post from yesterday reads as today's time.
+- **Task 12:** a refused change (409 pages_not_changeable, only on a screen left open) says the generic error and keeps the switch; no new text — cost if wrong: a vague message in a rare case.
+- **Task 12:** the part's state is the screen's until the trip is read again (keyed by pages.state and at) — cost if wrong: none.
+- **Task 12:** the pictures route /v1/config and the trip's read in the picture script, as the test API holds no Meta token; checkTripToSelfoss split from postTripToSelfoss for the review picture — cost if wrong: none.
+- **Task 12:** whole app suite run locally (147 suites, 2654 tests pass); the web journeys run in CI on the PR, as Martin chose GitHub for long runs.
+- **Task 13:** Meta's paragraph sits after the Google/Apple and store paragraphs in "Who we share it with", not in the providers' list, which says each one processes data for us: Meta is a controller of its own (spec 7) — cost if wrong: none.
+- **Task 13:** the Icelandic legal lines are mine (a non-native's), using the app's own name "Deildu þessari ferð"; a test holds the privacy item to that name — cost if wrong: a native reader polishes them in a later version.
+- **Task 13:** an announcement text is kept in announcements.md, to send only if there are real members at release (Martin 2026-11-28: none while there are none) — cost if wrong: none.
+- **Task 13:** the privacy item names "Share this ride" in the newest texts only; section 6 (outside the EEA) unchanged, as Meta transfers under its own controllership — cost if wrong: a lawyer may want a line there.
+- **Final:** Declined-to-judge lines: a posted Facebook post stays when the ride fills up (R38.4 lists the removals; a ride is posted once) — the post would vanish and could not come back — cost if wrong: a full ride's post stays up until it leaves; findPagePost adopting Martin's own hand post with the same link: harmless, it is the ride's post either way; restore duplicates: runbook; contract-test token in shell history: process; post_on_pages out of Download my data stays as ruled (a choice, not collected data) — Martin may ask; Icelandic legal wording, basis and EEA section: for a native reader and the lawyer; Graph v26.0 and menu names: checked when Martin sets it up with the contract test; suspended driver turning it on: spec 3.1 as written; a working call not clearing the 190 stop: spec "until the token is replaced".
+- **Final:** the lost-post search runs at the start of each run for Facebook rows cancelled, skipped or given up with tries > 0; found, the row becomes posted (words unknown, so the steps rewrite them) and one the driver had turned off sets pages_taken_off_at; not found, its tries go to 0; a failing search is tried again hourly; turning posting on again keeps the tries so the post is looked for first — cost if wrong: one extra GET a lost answer.
+- **Final:** the anonymised removal row keeps meta_link, the post's address at Meta — spec 3.5 sends the operator "the post's address" after 24 hours; it holds no trip or person — cost if wrong: none.
+
+Left for later (minor findings of the final review):
+
+- story JPEG encoded on request on the main thread, cache keyed by part (CPU on a public route; story.png already costs the same).
+- a process killed mid-call can post twice (Render's 30 s after SIGTERM, mainly a story's wait).
+- a story whose publish answer was lost is given up without reading the container's status_code.
+- findPagePost's exact link match is not checked against real Meta in the contract test.
+- "since 14:20" has no day for a post of an earlier day (Ruling 59 stands for now).
+- turning the switch off can wait on the job's row lock during a Meta call (up to about 90 s for a story).
+- "Instagram: Not set up: the token is missing." also when only META_INSTAGRAM_ID is missing; a second token email possible in a deploy overlap.

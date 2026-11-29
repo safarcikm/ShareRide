@@ -1,6 +1,6 @@
 # Announcements of changed legal texts
 
-**Owner:** Martin · **Last reviewed:** 2026-11-28
+**Owner:** Martin · **Last reviewed:** 2026-11-29
 
 The Terms promise that smaller changes are announced in the app (16.1). A
 version that is not material asks nobody to accept anything, so after the
@@ -10,6 +10,29 @@ release that brings one, Martin sends an announcement in the console:
 to paste are kept here, newest first, written by Claude for Martin to change
 as he likes. A title has at most 80 characters and a message at most 1 000.
 The Icelandic is a non-native's.
+
+## 2026-11-29: Terms version 5, Privacy Policy version 6
+
+New rides on PuffinRide's own Facebook Page and Instagram
+([spec 38](../../specs/2026-11-29-new-rides-on-our-facebook-and-instagram.md)).
+Send it only if PuffinRide has real members when these versions are
+released; otherwise they go quietly, as Martin chose on 2026-11-28.
+
+### Title, English
+
+PuffinRide posts new rides on Facebook and Instagram
+
+### Message, English
+
+When you publish a ride, PuffinRide can post its route, meeting points, day and time, with a link, on PuffinRide's Facebook Page and as a story on Instagram. Never your name, photo, car or price. Untick the box when you publish, or turn it off later in Share this ride. The Privacy Policy (version 6) and the Terms (version 5) now say so. Nothing else changed, and you don't need to accept anything.
+
+### Title, Icelandic
+
+PuffinRide birtir nýjar ferðir á Facebook og Instagram
+
+### Message, Icelandic
+
+Þegar þú birtir ferð getur PuffinRide birt leið hennar, mótsstaði, dag og tíma, með hlekk, á Facebook-síðu PuffinRide og sem story á Instagram. Aldrei nafnið þitt, mynd, bíl eða verð. Taktu hakið af þegar þú birtir ferðina, eða slökktu á því síðar í Deildu þessari ferð. Persónuverndarstefnan (útgáfa 6) og skilmálarnir (útgáfa 5) segja nú frá þessu. Annað breyttist ekki og þú þarft ekki að samþykkja neitt.
 
 ## 2026-11-28: Terms versions 3 and 4, Privacy Policy versions 4 and 5
 
