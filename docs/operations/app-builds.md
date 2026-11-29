@@ -189,6 +189,14 @@ up by themselves.
   App Store Connect (**Business**), then run the button again.
 - **Credentials are missing:** step 4 of the setup has not been done, or
   was done for another profile.
+- **"Google Service Account Keys cannot be set up in --non-interactive
+  mode":** Expo has no Google Play service account yet (setup, step 6). The
+  run turns red, but the Android build was already handed to Expo: its
+  link is in the log, above the error, and the `.aab` appears there once
+  built. Upload it to the Play Console by hand
+  ([The first Android build](#the-first-android-build)). Expo also gives
+  each build a new version code, so a later build never clashes with one
+  uploaded by hand.
 - **The upload failed but the build finished:** from the PC,
   `npx eas-cli@27.11.0 submit --platform ios --profile production --latest`
   (or `android`).
