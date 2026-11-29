@@ -36,6 +36,7 @@ beforeEach(async () => {
   const { db } = api.connection;
   await db.delete(schema.retentionRuns);
   await db.delete(schema.holds);
+  await db.delete(schema.pagePosts);
 });
 
 afterEach(() => {
@@ -675,6 +676,45 @@ describe("trips and bookings 3 years after the trip (spec 11, 3.7; plan 4.7)", (
 
     expect((await bookingOf(bookingId)).passengerId).toBe(formerMemberId);
     expect((await tripOf(airport)).vehicleId).toBe(car);
+  });
+
+  // A Facebook post still owed a removal stays, but no longer says which
+  // trip it was (spec 38, 3.5 and 6); the trip's other posts owe nothing.
+  it("anonymising a trip leaves its owed Facebook removal without the trip", async () => {
+    await rideWithEverything();
+    const { db } = api.connection;
+    const at = await arrival(airport);
+    await db.insert(schema.pagePosts).values([
+      {
+        tripId: airport,
+        network: "facebook",
+        status: "posted",
+        dueAt: at,
+        metaId: "111_222",
+        metaLink: "https://www.facebook.com/111/posts/222",
+        postedAt: at,
+        failingSince: at,
+      },
+      {
+        tripId: airport,
+        network: "instagram",
+        status: "posted",
+        dueAt: at,
+        metaId: "333",
+        postedAt: at,
+      },
+    ]);
+
+    await run(await threeYearsAfter(airport));
+
+    const left = await db.select().from(schema.pagePosts);
+    expect(left).toHaveLength(1);
+    expect(left[0]).toMatchObject({
+      tripId: null,
+      network: "facebook",
+      status: "posted",
+      metaId: "111_222",
+    });
   });
 });
 
