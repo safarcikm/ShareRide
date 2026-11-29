@@ -35,6 +35,7 @@ const quiet: Config = {
   co2GramsPerCarKm: 0,
   appStores: [],
   festiveDays: true,
+  pageNetworks: [],
 };
 
 const ConfigContext = createContext<Config>(quiet);

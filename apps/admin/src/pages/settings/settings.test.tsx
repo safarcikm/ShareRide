@@ -113,6 +113,14 @@ const festive: AdminSetting = {
   step: 1,
 };
 
+const postOn = (key: "post_rides_facebook" | "post_rides_instagram"): AdminSetting => ({
+  ...festive,
+  key,
+  group: "pages",
+  value: 0,
+  default: 0,
+});
+
 const changeOf = (more: Partial<AdminSettingChange> = {}): AdminSettingChange => ({
   version: 1,
   key: "beta_max_testers",
@@ -141,6 +149,8 @@ function start(path = "/admin/settings") {
       shownFrom,
       co2,
       festive,
+      postOn("post_rides_facebook"),
+      postOn("post_rides_instagram"),
     ],
     history: [changeOf()],
   };
@@ -419,5 +429,19 @@ describe("the Settings page", () => {
     expect(days.getByText(/the seasons stay\.$/)).toBeTruthy();
     fireEvent.click(days.getByRole("button", { name: "Change Festive days on the front page" }));
     expect(days.getByText("Changes from On to Off.")).toBeTruthy();
+  });
+
+  it("has the two posting switches under Facebook and Instagram, off by default (spec 38, 3.6)", async () => {
+    start();
+    expect(
+      await screen.findByRole("heading", { name: "Facebook and Instagram", level: 2 }),
+    ).toBeTruthy();
+    const facebook = await card("Post new rides on Facebook");
+    expect(facebook.getByText("Off")).toBeTruthy();
+    expect(facebook.getByText(/unless its driver unticked it/)).toBeTruthy();
+    const instagram = await card("Post new rides on Instagram");
+    expect(instagram.getByText("Off")).toBeTruthy();
+    fireEvent.click(instagram.getByRole("button", { name: "Change Post new rides on Instagram" }));
+    expect(instagram.getByText("Changes from Off to On.")).toBeTruthy();
   });
 });

@@ -1323,6 +1323,11 @@ export const is = {
   "shareRide.post.offer": "Býð far: {route}",
   "shareRide.post.book": "Bókaðu sæti á PuffinRide:",
   "shareRide.post.ask": "Óskaðu eftir sæti á PuffinRide:",
+  // A ride on PuffinRide's own Facebook Page (spec 38, 3.3): written for
+  // PuffinRide, not the driver; the last line has both languages.
+  "pages.post.offer": "Far í boði: {route}",
+  "pages.post.book": "Bókaðu sæti · Book a seat 👇",
+  "pages.post.ask": "Óskaðu eftir sæti · Ask for a seat 👇",
   "shareRide.story": "Story á Instagram",
   "shareRide.storyHint":
     "Mynd af ferðinni í story. Instagram tekur ekki hlekki í færslum, svo bættu hlekknum við með hlekkjalímmiða.",
@@ -2701,6 +2706,7 @@ export const is = {
   "admin.settings.group.co2": "CO2",
   "admin.settings.group.apps": "Símaöpp",
   "admin.settings.group.front_page": "Forsíða",
+  "admin.settings.group.pages": "Facebook og Instagram",
   "admin.settings.groupNote.terms":
     "Þessi gildi standa í notkunarskilmálunum. Birtu nýja skilmála með breytingu, annars ber skilmálunum og appinu ekki saman.",
   "admin.settings.group.switches": "Neyðarrofar",
@@ -2793,6 +2799,12 @@ export const is = {
   "admin.settings.name.festive_days": "Hátíðisdagar á forsíðunni",
   "admin.settings.help.festive_days":
     "Borðinn efst á forsíðunni klæðist hátíðarbúningi um jólin, 17. júní og hina dagana. Slökktu á þessu á degi þegar veisla ætti ekki við; árstíðirnar haldast.",
+  "admin.settings.name.post_rides_facebook": "Birta nýjar ferðir á Facebook",
+  "admin.settings.help.post_rides_facebook":
+    "Birtir hverja nýja ferð á Facebook-síðu PuffinRide 15 mínútum eftir að hún er birt, nema bílstjórinn hafi tekið hakið af (spec 38).",
+  "admin.settings.name.post_rides_instagram": "Birta nýjar ferðir á Instagram",
+  "admin.settings.help.post_rides_instagram":
+    "Birtir hverja nýja ferð sem sögu á Instagram PuffinRide 15 mínútum eftir að hún er birt, nema bílstjórinn hafi tekið hakið af (spec 38).",
   "admin.settings.on": "Kveikt",
   "admin.settings.off": "Slökkt",
   "admin.settings.unit.people": "{count, plural, one {{value} manneskja} other {{value} manns}}",

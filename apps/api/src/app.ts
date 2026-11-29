@@ -18,6 +18,7 @@ import {
   providerSignInRules,
   ridePictureLimitsPerAddress,
   searchLimitsPerAddress,
+  type PageNetwork,
   type ReturnUrlsAllowed,
   type SettingValues,
   switchKeys,
@@ -313,6 +314,11 @@ export interface AppDependencies {
   readonly analytics?: Analytics | null;
   /** The oldest phone app version served (spec 32, R32.4); every one when left out. */
   readonly oldestAppVersion?: string | null;
+  /**
+   * The networks whose Meta keys the server holds, for the box on Check and
+   * publish (spec 38, 3.2, item 2); none by default.
+   */
+  readonly pagesConfigured?: Readonly<Record<PageNetwork, boolean>>;
   /**
    * The stores whose page is public, for the website's banners and `/app`
    * (spec 35); by default from the operator's switches (ADR 0055), none
@@ -758,6 +764,7 @@ export function createApp(dependencies: AppDependencies): OpenAPIHono<AppEnv> {
       features.email !== undefined,
       memberPasskeys !== undefined,
       dependencies.oldestAppVersion ?? null,
+      dependencies.pagesConfigured,
     );
     registerSettingsAdminRoutes(app, { ...features, settings: operatorSettings, requireOperator });
     registerInviteRoutes(app, {

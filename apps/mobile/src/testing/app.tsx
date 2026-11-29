@@ -71,6 +71,7 @@ export async function renderApp(
       signInProviders: [],
       emailSignIn: true,
       festiveDays: true,
+      pageNetworks: [],
     }),
   );
   // The front page's rides leaving soon: none, unless a test says otherwise.

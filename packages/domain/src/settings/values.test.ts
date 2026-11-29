@@ -55,6 +55,20 @@ describe("the settings catalogue", () => {
     });
   });
 
+  it("has the switches for posting new rides on PuffinRide's pages, off by default (spec 38, 3.6; ADR 0058)", () => {
+    for (const key of ["post_rides_facebook", "post_rides_instagram"] as const) {
+      expect(settingDefinitions[key]).toEqual({
+        group: "pages",
+        kind: "switch",
+        unit: null,
+        default: 0,
+        min: 0,
+        max: 1,
+        step: 1,
+      });
+    }
+  });
+
   it("gives every setting a default inside its range and on its step (R10.1)", () => {
     for (const key of settingKeys) {
       const { default: value, min, max, step } = settingDefinitions[key];

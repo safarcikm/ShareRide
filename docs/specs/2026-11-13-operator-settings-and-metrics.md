@@ -61,7 +61,9 @@ testers; and a console home that shows what needs attention today.
    CO2 (`co2_grams_per_car_km`, 150 g per car km to start, 0 hides every
    CO2 figure; [spec 34](2026-11-28-co2-saved.md)); front page
    (`festive_days`, on by default, off shows only the seasons;
-   [spec 36](2026-11-28-seasonal-banner.md), 3.8).
+   [spec 36](2026-11-28-seasonal-banner.md), 3.8); Facebook and Instagram
+   (`post_rides_facebook`, `post_rides_instagram`, off by default;
+   [spec 38](2026-11-29-new-rides-on-our-facebook-and-instagram.md), 3.6).
 2. Each setting shows its value, unit, default, allowed range and a short
    explanation. A value outside the range is refused.
 3. Saving needs a reason. The page first shows the effect: for price settings,
