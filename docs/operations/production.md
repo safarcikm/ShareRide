@@ -302,7 +302,7 @@ About 20 minutes, once, on a computer. Nothing here needs the company.
    will do; no verification. In **App settings**, **Basic**: privacy policy
    `https://puffinride.is/privacy`, user data deletion
    `https://puffinride.is/delete-account`, the puffin pin as the icon
-   (`design/puffinride/`). Switch the app to **Live**. No App Review: you
+   (`marketing/stores/google-play/icon-512.png`). Switch the app to **Live**. No App Review: you
    are the app's admin and the Page's, which Standard Access covers.
 3. **The token.** In the **Graph API Explorer**
    (<https://developers.facebook.com/tools/explorer>), pick the PuffinRide
