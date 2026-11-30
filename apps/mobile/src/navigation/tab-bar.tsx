@@ -7,6 +7,7 @@ import { useLanguage } from "@/i18n/language";
 import { controlOutline, iconSizes, radii, sizes, spacing, typography } from "@/theme/tokens";
 import { usePalette } from "@/theme/use-palette";
 import { CountBadge } from "./count-badge";
+import { webHref } from "./link-props";
 import type { MenuTab } from "./menu";
 
 const onWeb = Platform.OS === "web";
@@ -132,7 +133,11 @@ export function TabButton({
   const spoken = count > 0 ? `${label}, ${t("chat.unread", { count })}` : label;
   const colour = isFocused ? palette.primary : palette.textMuted;
   const role = onWeb
-    ? ({ role: "link", href, "aria-current": isFocused ? "page" : undefined } as const)
+    ? ({
+        role: "link",
+        href: href === undefined ? undefined : webHref(href),
+        "aria-current": isFocused ? "page" : undefined,
+      } as const)
     : ({ accessibilityRole: "tab", accessibilityState: { selected: isFocused } } as const);
   return (
     <Pressable

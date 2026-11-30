@@ -299,13 +299,16 @@ describe("the page's head (spec 23, 3.6)", () => {
   });
 
   it("names no canonical address for a meeting point or place that is not listed", () => {
-    const head = pageHead(
-      { path: "/meeting-points/gone", lang: "en", acceptLanguage: null },
-      production,
-      { kind: "missing" },
-    );
-    expect(head.title).toBe("PuffinRide · Carpool and shared rides across Iceland");
-    expect(head.tags).not.toContain("canonical");
+    for (const kind of ["missing", "notFound"] as const) {
+      const head = pageHead(
+        { path: "/meeting-points/gone", lang: "en", acceptLanguage: null },
+        production,
+        { kind },
+      );
+      expect(head.title, kind).toBe("PuffinRide · Carpool and shared rides across Iceland");
+      expect(head.tags, kind).not.toContain("canonical");
+      expect(head.noscript, kind).toBeNull();
+    }
   });
 
   it("gives Carpool in Iceland its title, with the words people search for (3.9)", () => {
@@ -805,6 +808,33 @@ describe("every public page's text before the app runs (spec 23, 3.11)", () => {
     );
   });
 
+  it("gives the legal documents and Cookies their own title and description, not Find's", () => {
+    const document = {
+      version: 4,
+      texts: {
+        is: { title: "Notendaskilmálar", body: "Texti." },
+        en: { title: "Terms of Service", body: "Text." },
+      },
+    };
+    const head = (path: string, lang: "is" | "en", facts: PageFacts = {}) =>
+      pageHead({ path, lang, acceptLanguage: null }, production, undefined, undefined, facts);
+    const terms = head("/legal/terms", "en", { content: { kind: "legal", document } });
+    expect(terms.title).toBe("Terms of Service · PuffinRide");
+    expect(terms.tags).toContain(
+      `<meta data-rh="true" name="description" content="${createTranslator("en")("seo.legalDescription")}">`,
+    );
+    expect(head("/legal/terms", "is", { content: { kind: "legal", document } }).title).toBe(
+      "Notendaskilmálar · PuffinRide",
+    );
+    const cookies = head("/cookies", "is");
+    expect(cookies.title).toBe(`${createTranslator("is")("cookies.title")} · PuffinRide`);
+    expect(cookies.tags).toContain(createTranslator("is")("seo.cookiesDescription"));
+    // A document that cannot be read keeps Find's, as before.
+    expect(head("/legal/terms", "en").title).toBe(
+      "PuffinRide · Carpool and shared rides across Iceland",
+    );
+  });
+
   it("writes Cookies, saying whether visits are counted", () => {
     const en = createTranslator("en");
     const counted = textOf("/cookies", "en", { countsVisits: true });
@@ -957,8 +987,24 @@ describe("the web app for search engines", () => {
 
   it("keeps a meeting point or place that is not listed out of the index", async () => {
     const app = setup(production, () => Promise.resolve({ kind: "missing" }));
-    for (const path of ["/meeting-points/gone", "/places/gone"]) {
-      expect((await app.request(path)).headers.get("x-robots-tag"), path).toBe("noindex, nofollow");
+    for (const path of ["/meeting-points/paused", "/places/sample"]) {
+      const response = await app.request(path);
+      expect(response.headers.get("x-robots-tag"), path).toBe("noindex, nofollow");
+      // The page still shows it, as a paused point's does.
+      expect(response.status, path).toBe(200);
+    }
+  });
+
+  it("answers 404 for a meeting point or place the page cannot find, not a soft 404", async () => {
+    const app = setup(production, () => Promise.resolve({ kind: "notFound" }));
+    for (const path of ["/meeting-points/gone", "/places/gone?lang=is"]) {
+      const response = await app.request(path);
+      expect(response.status, path).toBe(404);
+      expect(response.headers.get("x-robots-tag"), path).toBe("noindex, nofollow");
+      // People still get the app, which says it cannot find it.
+      const page = await response.text();
+      expect(page, path).toContain('<div id="root">');
+      expect(page, path).not.toContain('rel="canonical"');
     }
   });
 

@@ -2,7 +2,7 @@
 // 3.7): the public pages without a person's data, on production only; the
 // page's head filled per request and language; robots.txt and the sitemap.
 import { schema, type Database } from "@shareride/db";
-import { legalDocumentTypes } from "@shareride/domain";
+import { isVisible, legalDocumentTypes, type MeetingPointStatus } from "@shareride/domain";
 import {
   aboutPage,
   carpoolPage,
@@ -19,7 +19,7 @@ import {
 } from "@shareride/i18n";
 import { and, asc, eq } from "drizzle-orm";
 import { rideCard, type Ride } from "./modules/search/link-preview.ts";
-import { escapeHtml, pageBody, type PageFacts } from "./page-text.ts";
+import { escapeHtml, pageBody, type PageContent, type PageFacts } from "./page-text.ts";
 
 export { contentFinder, type FindContent, type PageContent, type PageFacts } from "./page-text.ts";
 
@@ -158,15 +158,24 @@ export async function publicPages(db: Database): Promise<string[]> {
 
 /**
  * What a meeting point's or a place's address is about: its name, so the
- * first answer carries the page's own title (3.6, item 2); or `missing` for
- * one the sitemap does not list, which is kept out of the index.
+ * first answer carries the page's own title (3.6, item 2); `missing` for one
+ * the page shows but the sitemap does not list (paused, retiring or a
+ * sample), which is kept out of the index; or `notFound` for one the page
+ * says it cannot find (unknown, not an ID, or a point the app does not
+ * show), which answers 404, so Google drops it rather than calling it a
+ * soft 404 (3.12, item 2).
  */
 export type PageSubject =
   | {
       readonly kind: "meetingPoint" | "place";
       readonly name: Readonly<Record<Locale, string>>;
     }
-  | { readonly kind: "missing" };
+  | { readonly kind: "missing" }
+  | { readonly kind: "notFound" };
+
+/** Whether an address's subject is a page of 3.4 that the sitemap lists, or it has none. */
+export const isListed = (subject: PageSubject | undefined): boolean =>
+  subject === undefined || subject.kind === "meetingPoint" || subject.kind === "place";
 
 /** The subject of an address, or undefined for an address that has none. */
 export type FindSubject = (path: string) => Promise<PageSubject | undefined>;
@@ -179,43 +188,65 @@ const subjectPaths = [
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const missing: PageSubject = { kind: "missing" };
+const notFound: PageSubject = { kind: "notFound" };
 
-/** Looks up the subjects of 3.4's meeting point and place pages, as the sitemap lists them. */
+/**
+ * Looks up the subjects of 3.4's meeting point and place pages, as the
+ * sitemap lists them, and tells the ones the page shows from the ones it
+ * cannot find, as the API does: a point it shows is visible (spec 2, 3.1.5).
+ */
 export function subjectFinder(db: Database): FindSubject {
   const { meetingPoints, places } = schema;
   return async (path) => {
     for (const { kind, pattern } of subjectPaths) {
       const id = pattern.exec(path)?.[1];
       if (id === undefined) continue;
-      if (!uuid.test(id)) return missing;
+      if (!uuid.test(id)) return notFound;
       const [row] =
         kind === "meetingPoint"
           ? await db
-              .select({ nameIs: meetingPoints.nameIs, nameEn: meetingPoints.nameEn })
+              .select({
+                nameIs: meetingPoints.nameIs,
+                nameEn: meetingPoints.nameEn,
+                status: meetingPoints.status,
+                sample: meetingPoints.sample,
+              })
               .from(meetingPoints)
-              .where(
-                and(
-                  eq(meetingPoints.id, id),
-                  eq(meetingPoints.status, "active"),
-                  eq(meetingPoints.sample, false),
-                ),
-              )
+              .where(eq(meetingPoints.id, id))
           : await db
-              .select({ nameIs: places.nameIs, nameEn: places.nameEn })
+              .select({ nameIs: places.nameIs, nameEn: places.nameEn, sample: places.sample })
               .from(places)
-              .where(and(eq(places.id, id), eq(places.sample, false)));
-      if (row === undefined) return missing;
+              .where(eq(places.id, id));
+      if (row === undefined) return notFound;
+      if ("status" in row) {
+        const status = row.status as MeetingPointStatus;
+        if (!isVisible(status)) return notFound;
+        if (status !== "active") return missing;
+      }
+      if (row.sample) return missing;
       return { kind, name: { is: row.nameIs, en: row.nameEn ?? row.nameIs } };
     }
     return undefined;
   };
 }
 
-/** The page of 3.4 an address shows, for its title and description. */
-function publicPageOf(path: string, subject: PageSubject | undefined, locale: Locale): PublicPage {
-  if (subject !== undefined && subject.kind !== "missing") {
+/**
+ * The page of 3.4 an address shows, for its title and description: a legal
+ * document's from its text, where it could be read.
+ */
+function publicPageOf(
+  path: string,
+  subject: PageSubject | undefined,
+  locale: Locale,
+  content: PageContent | undefined,
+): PublicPage {
+  if (subject?.kind === "meetingPoint" || subject?.kind === "place") {
     return { kind: subject.kind, name: subject.name[locale] };
   }
+  if (content?.kind === "legal" && path.startsWith("/legal/")) {
+    return { kind: "legal", title: content.document.texts[locale].title };
+  }
+  if (path === "/cookies") return { kind: "cookies" };
   if (path === carpoolPage.path) return { kind: "carpool" };
   if (path === aboutPage.path) return { kind: "about" };
   if (path === deleteAccountPage.path) return { kind: "deleteAccount" };
@@ -299,7 +330,10 @@ export function pageHead(
     facebookLanguage(request.facebookLocale) ??
     pickLocale(languagesOf(request.acceptLanguage));
   const t = createTranslator(locale);
-  const { title, description } = pageText(t, publicPageOf(request.path, subject, locale));
+  const { title, description } = pageText(
+    t,
+    publicPageOf(request.path, subject, locale, facts.content),
+  );
   // A shared ride's link has a card of its own (3.10); every other address Find's.
   const card = ride === undefined ? undefined : rideCard(ride, locale);
   const preview = card ?? pageText(t, { kind: "find" });
@@ -328,7 +362,8 @@ export function pageHead(
       meta("property", "og:image:alt", card?.imageAlt ?? t("seo.shareImage")),
     );
   }
-  if (origin !== null && mayIndex(engines, request.path) && subject?.kind !== "missing") {
+  const listed = isListed(subject);
+  if (origin !== null && mayIndex(engines, request.path) && listed) {
     const canonical = addressOf(origin, request.path, named);
     tags.push(
       link(`rel="canonical" href="${escapeHtml(canonical)}"`),
@@ -348,7 +383,7 @@ export function pageHead(
     t,
     locale,
     address: (path) => addressOf("", path, named),
-    listed: subject?.kind !== "missing",
+    listed,
     facts,
   });
   const website = origin !== null && request.path === "/" ? siteData(t, origin) : null;

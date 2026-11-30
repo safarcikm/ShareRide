@@ -33,6 +33,40 @@ test.describe("public pages for search engines", () => {
       "href",
       `${origin}/meeting-points`,
     );
+    // Its links go on in Icelandic, not to the plain address a search engine reads in English.
+    await expect(page.getByRole("link", { name: "Um PuffinRide" })).toHaveAttribute(
+      "href",
+      "/about?lang=is",
+    );
+    await expect(page.getByRole("link", { name: "Samferða um Ísland" })).toHaveAttribute(
+      "href",
+      "/carpool-iceland?lang=is",
+    );
+  });
+
+  test("picking the other language names it in the address and the links (3.12)", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the language switch is in the top bar, from 900 wide");
+    await page.goto("/meeting-points?lang=is");
+    await expect(page.getByRole("heading", { level: 1, name: "Mótsstaðir" })).toBeVisible();
+    await page.getByRole("button", { name: "Skipta yfir í ensku" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Meeting points" })).toBeVisible();
+    await expect(page).toHaveURL(/\/meeting-points\?lang=en$/);
+    await expect(page.getByRole("link", { name: "About PuffinRide" })).toHaveAttribute(
+      "href",
+      "/about?lang=en",
+    );
+    await expect(page.getByRole("link", { name: "PuffinRide, to the front page" })).toHaveAttribute(
+      "href",
+      "/?lang=en",
+    );
+    const origin = new URL(page.url()).origin;
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      `${origin}/meeting-points?lang=en`,
+    );
   });
 
   test("Find has its title, and keeps the drivers' names out of snippets", async ({ page }) => {
