@@ -123,10 +123,10 @@ describe("The team's staging build", () => {
 });
 
 describe("The app the builds make", () => {
-  it("is is.puffinride.app on both stores, version 1.0.0", () => {
+  it("is is.puffinride.app on both stores, version 1.0.1", () => {
     expect(app.ios["bundleIdentifier"]).toBe("is.puffinride.app");
     expect(app.android["package"]).toBe("is.puffinride.app");
-    expect(app.version).toBe("1.0.0");
+    expect(app.version).toBe("1.0.1");
   });
 
   it("belongs to the expo.dev project of the puffinride.is account", () => {

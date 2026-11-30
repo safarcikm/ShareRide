@@ -175,8 +175,16 @@ as on the App Store.
 - **App Store, 1.0 (build 1.0.0 (4)):** submitted for review on
   2026-11-28 at 14:54 UTC, on Martin's go, with manual release. The token
   revocation Apple asks for (spec 37) was live on puffinride.is from
-  14:47 UTC. Free, 174 countries, as above. When Apple approves it, Martin
-  presses Release.
+  14:47 UTC. Free, 174 countries, as above. Apple approved it and Martin
+  released it: public on the App Store on 2026-11-30, at
+  <https://apps.apple.com/app/id6840158626>.
+- **App Store, 1.0.1:** the first update, built from the code live on
+  puffinride.is on 2026-11-30 and sent to TestFlight for the team: the
+  banner's seasons, days and Yule Lads standing still (spec 36, 3.10), and
+  the CO₂ follow-up. Its "What's New" text is in [texts.md](texts.md); the
+  reviewers' notes and the review account stay as for 1.0. It goes for
+  review only on Martin's go. Version 1.1 is kept for the animations with
+  their own native parts (spec 33, 3.11).
 
 ## What changes when
 

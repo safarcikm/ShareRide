@@ -68,6 +68,14 @@ PuffinRide is in an open beta, open to everyone aged 18 and over, in English and
 Questions or ideas? Write to admin@puffinride.is.
 ```
 
+**What's New in This Version**, on the 1.0.1 version's page, 402 of 4000 characters:
+
+```text
+The picture on Find now follows Iceland's seasons: snow on the hills in winter, flowers in spring, lupines in summer and heather in autumn, with the northern lights in dark mode. It dresses up for the big days too, with a greeting: from 12 December one Yule Lad comes to town each night, and Jólakötturinn keeps watch from Christmas Eve to 6 January.
+
+Also smaller fixes, including how CO₂ saved reads.
+```
+
 ## The addresses
 
 | Field | Address |

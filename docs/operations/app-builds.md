@@ -1,6 +1,6 @@
 # App builds runbook
 
-**Owner:** Martin · **Last reviewed:** 2026-11-27
+**Owner:** Martin · **Last reviewed:** 2026-11-30
 
 How the phone apps are built and reach the stores' test tracks
 ([spec 32](../specs/2026-11-27-phone-apps-in-the-stores.md),
@@ -24,7 +24,7 @@ production app, and staging never holds a tester's real data (R32.1).
 | ------- | ----- |
 | App ID | `is.puffinride.app` in both stores, under Martin's own accounts until the company has its own (ADR 0051) |
 | expo.dev project | `puffinride`, owner `puffinride.is`; its ID is in `app.json` (`extra.eas.projectId`) |
-| Version | `1.0.0` in `app.json`; build numbers counted up by Expo for each build |
+| Version | `1.0.1` in `app.json` ([Versions](#versions)); build numbers counted up by Expo for each build |
 | Over-the-air updates | Channel `production` or `preview`, for builds of the same version only ([below](#over-the-air-updates)) |
 | Error reports | Off on phones for now: the build has no Sentry DSN until native crash reports are checked against the [privacy table](../compliance/privacy-gdpr.md#providers). Testers' crash reports and feedback reach App Store Connect through TestFlight |
 
@@ -283,6 +283,22 @@ its credentials service. To withdraw Apple's: remove the key in App Store
 Connect (**Users and Access**, **Integrations**) and revoke the certificate
 in the Apple Developer account (**Certificates**), then run setup step 4
 again.
+
+## Versions
+
+| Version | What it is | Where |
+| ------- | ---------- | ----- |
+| 1.0.0 | The first App Store version (build 4) | On the App Store since 2026-11-30 |
+| 1.0.1 | The banner's seasons, days and Yule Lads standing still (spec 36, 3.10), the CO₂ follow-up | TestFlight |
+| 1.1.0 | The animations with Reanimated and `expo-haptics` (spec 33, 3.11) | Not built yet |
+
+Once Apple has released a version, App Store Connect takes no more builds
+of it, so the next build raises the version in `app.json` first: the last
+number for changes to the screens and texts (`1.0.0` to `1.0.1`), the
+middle one for native parts ([below](#over-the-air-updates)). Each version
+needs its own page in App Store Connect (**+** beside iOS App), with its
+"What's New" text from the [store kit](../../marketing/stores/texts.md);
+Expo's numbers keep counting up across versions.
 
 ## Over-the-air updates
 
