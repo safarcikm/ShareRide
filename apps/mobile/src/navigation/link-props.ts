@@ -1,5 +1,7 @@
+import type { Locale } from "@shareride/i18n";
 import { router, type Href } from "expo-router";
 import { Linking, Platform } from "react-native";
+import { localeFromQuery } from "@/seo/address";
 
 /** An address inside the app, such as "/meeting-points" or a pathname with its params. */
 export type AppPath = Href;
@@ -21,6 +23,30 @@ export function addressOf(href: AppPath): string {
   return query === "" ? path : `${path}?${query}`;
 }
 
+/** The language the page's address names with `?lang=` (spec 23, 3.5), if any. */
+function namedLanguage(): Locale | null {
+  try {
+    return localeFromQuery(globalThis.location.search);
+  } catch {
+    return null;
+  }
+}
+
+/** An address with `lang` added before any `#`, unless it names one already. */
+function inLanguage(address: string, lang: Locale | null): string {
+  const hashAt = address.indexOf("#");
+  const [base, hash] =
+    hashAt < 0 ? [address, ""] : [address.slice(0, hashAt), address.slice(hashAt)];
+  if (lang === null || /[?&]lang=/.test(base)) return address;
+  return `${base}${base.includes("?") ? "&" : "?"}lang=${lang}${hash}`;
+}
+
+/**
+ * The `href` of a link within the app on the web: the address, naming the
+ * language the page's address names, if it names one (spec 23, 3.5).
+ */
+export const webHref = (address: string): string => inLanguage(address, namedLanguage());
+
 /** The parts of a click a link looks at; a press on a phone has none. */
 interface Click {
   readonly preventDefault?: () => void;
@@ -37,6 +63,13 @@ interface Click {
  * a modifier key or the middle button is the browser's, such as a new tab;
  * a plain click opens the screen within the app. On a phone, a press that
  * opens the screen. Spread over a `Pressable` with the role `link`.
+ *
+ * On a page whose address names its language (`?lang=is` or `?lang=en`, as
+ * search engines list the public pages), the link's address names it too,
+ * so a search engine goes on in that language rather than to the plain
+ * address, which it reads in English (spec 23, 3.5). A plain click opens
+ * the screen at its address without it, as before: the app keeps the
+ * language for the visit.
  *
  * With `replace` the screen takes the place of the one the link is on, so
  * going back from it does not show that one again: for a link that is the
@@ -55,7 +88,7 @@ export function linkProps(
   };
   if (Platform.OS !== "web") return { onPress: open };
   return {
-    href: addressOf(href),
+    href: webHref(addressOf(href)),
     onPress: (event) => {
       const modified =
         event?.metaKey === true ||

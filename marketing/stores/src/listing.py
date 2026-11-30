@@ -20,6 +20,7 @@ LIMITS = {
     "app_store.promotional": 170,
     "app_store.keywords": 100,
     "app_store.description": 4000,
+    "app_store.whats_new": 4000,
     # Google Play Console (main store listing, per language)
     "google_play.title": 30,
     "google_play.short": 80,
@@ -112,6 +113,16 @@ LISTING = {
         ),
         "keywords": "carpool,rideshare,lift,ride,hitchhike,road trip,Reykjavik,Akureyri,Selfoss,Keflavik,samakstur,far",
         "description": APP_STORE_DESCRIPTION,
+        # "What's New in This Version", on each later version's page.
+        "whats_new": {
+            "1.0.1": (
+                "The picture on Find now follows Iceland's seasons: snow on the hills in winter, "
+                "flowers in spring, lupines in summer and heather in autumn, with the northern lights in "
+                "dark mode. It dresses up for the big days too, with a greeting: from 12 December one Yule "
+                "Lad comes to town each night, and Jólakötturinn keeps watch from Christmas Eve to 6 January."
+                "\n\nAlso smaller fixes, including how CO₂ saved reads."
+            ),
+        },
     },
     "google_play": {
         "en": {
@@ -184,6 +195,7 @@ def fields():
     """Every field with its limit's key and its text."""
     a = LISTING["app_store"]
     out = [(f"app_store.{k}", f"App Store, {k}", a[k]) for k in ("name", "subtitle", "promotional", "keywords", "description")]
+    out += [("app_store.whats_new", f"App Store, what's new in {v}", t) for v, t in a["whats_new"].items()]
     for lang, p in LISTING["google_play"].items():
         out += [(f"google_play.{k}", f"Google Play ({lang}), {k}", p[k]) for k in ("title", "short", "full")]
     for s in SCREENS:
@@ -241,6 +253,16 @@ def markdown():
         ("description", "Description"),
     ):
         lines += [f"**{label}**, {count('app_store.' + key, a[key])} characters:", "", f"{q}text", a[key], q, ""]
+    for version, text in a["whats_new"].items():
+        lines += [
+            f"**What's New in This Version**, on the {version} version's page, "
+            f"{count('app_store.whats_new', text)} characters:",
+            "",
+            f"{q}text",
+            text,
+            q,
+            "",
+        ]
     lines += ["## The addresses", "", "| Field | Address |", "| ----- | ------- |"]
     lines += [f"| {name} | `{url}` |" for name, url in ADDRESSES.items()]
     lines += [""]

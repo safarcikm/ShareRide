@@ -161,7 +161,8 @@ following the saved choice or the device.
 
 Each page names both as alternates (`hreflang="is"`, `hreflang="en"`, and the
 plain address as `x-default`), with itself as canonical, and the sitemap
-lists both (decision 7).
+lists both (decision 7). On a page whose address names its language, the
+web app's links name it too (added 2026-11-29, 3.12).
 
 ### 3.6 Titles, descriptions and link previews
 
@@ -178,7 +179,9 @@ lists both (decision 7).
    point's title calls it a carpool meeting point ("Hlemmur: carpool meeting
    point · PuffinRide"). A meeting point or place address that the sitemap
    does not list (unknown, not active, or a sample) answers with
-   `X-Robots-Tag: noindex, nofollow`.
+   `X-Robots-Tag: noindex, nofollow`; since 2026-11-29 one the app cannot
+   find answers 404 as well (3.12). Since 2026-11-29 the legal documents
+   (the document's own title) and Cookies have theirs too (3.12).
 3. The words people search for a shared ride with (added 2026-11-23, on
    Martin's word): carpool, ride share and lift in English; samferða, far,
    samakstur and deila bíl in Icelandic. They are in Find's title and
@@ -443,6 +446,45 @@ because they name drivers.
 This is text for readers that do not run the app, not the app's screens
 drawn on the server (section 10).
 
+### 3.12 What Search Console's page indexing report says
+
+Added 2026-11-29. Martin sent Search Console's "Why pages aren't indexed"
+for puffinride.is (data to 2026-11-27): 587 pages indexed, 226 not, for
+five reasons. What each means, and what the site does about it:
+
+| Reason (pages)                                                | What it is                                                                                                                                                       | Action                                                |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Page with redirect (4)                                        | `http://`, `www.` and the old `/legal` (spec 30, 3.2) send the reader on. Expected.                                                                              | None                                                  |
+| Discovered, and Crawled, currently not indexed (88 + 22)      | Google's own pace with a new site, and pages it finds thin, such as a place that lists one nearest meeting point. It comes back to them.                         | None now; real text and links help over time          |
+| Duplicate, Google chose a different canonical than user (105) | The same page under two addresses: the plain one, which Google reads in English, and `?lang=en`. Google keeps one. The app's links led Google to the plain ones. | Item 1                                                |
+| Soft 404 (7)                                                  | Five meeting points and two places, all listed and shown today, last read 2026-11-25 to 28. Google judged them empty when it read them: thin, or not yet loaded. | Validate fix in Search Console; item 2 for the future |
+
+1. **Links keep the language the address names** (3.5). Google runs the
+   app, and the app's links, unlike the first answer's text (3.11), went
+   to the plain address, so an Icelandic page linked to pages Google read
+   in English. On the web, a link on a page whose address names its
+   language names it too, the menu's included; a plain click still opens
+   the screen within the app as before. Picking the other language on such
+   a page names it in the address, so the address, the links and a reload
+   agree with the screen.
+2. **A page the app cannot find answers 404,** so a point retired later
+   is not the next soft 404. A meeting point or place
+   address that is unknown, not an ID, or a point the app does not show
+   (a draft or a retired one) gets the app's page, which says it cannot
+   find it, with status 404 and noindex, so Google drops it. One the app
+   shows but the sitemap does not list (paused, retiring or a sample)
+   keeps status 200 with noindex (3.6, item 2).
+3. **The legal documents and Cookies have their own title and
+   description** in the first answer, as their screens set them (3.6, item
+   2), rather than Find's.
+
+Each page keeps itself as canonical and the plain address stays
+`x-default` (3.5, decision 7): pointing the plain address at the language
+it shows would make `https://puffinride.is/?lang=en` the front page's
+address in Google, where the site's name and icon (3.6, items 5 and 7)
+belong to `https://puffinride.is/`. Some plain addresses may stay in the
+"Duplicate" row; that is Google keeping one copy, not an error.
+
 ## 4. Rules
 
 | ID    | Rule                                                                                                                                                                                     |
@@ -565,6 +607,10 @@ should check (for example "við Selfoss").
 - **Journey (Playwright):** with a test ID, no request to Google before
   Accept; after it, the script is asked for and page views carry patterns
   only; after Decline, none.
+- **Page indexing (3.12):** a meeting point or place the app cannot find
+  answers 404 with noindex, one it shows but does not list 200 with
+  noindex; the legal documents and Cookies get their own title; on a page
+  opened with `?lang=is`, the links name it (unit and journey).
 
 ## 10. Out of scope
 

@@ -1657,6 +1657,10 @@ releases follow [Semantic Versioning](https://semver.org/).
   for how long, and where to write. Signed out it offers Sign in, signed in
   Delete my account itself. It is in the sitemap, the server writes its
   text for crawlers that do not run the app, and About links to it.
+- The phone apps' version 1.0.1, the first update after 1.0 reached the
+  App Store on 2026-11-30: the banner's seasons, days and Yule Lads
+  standing still, and the CO₂ follow-up, with its "What's New" text in the
+  store kit. Version 1.1 stays for the animations (spec 33, 3.11).
 - The store kit (spec 32, 3.9) in `marketing/stores/`: the App Store page
   in English and the Google Play page in Icelandic and English, checked
   for each store's limits and for any word about money; six screenshots

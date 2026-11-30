@@ -4,7 +4,7 @@
     "slug": "puffinride",
     "owner": "puffinride.is",
     "scheme": "puffinride",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "runtimeVersion": {
       "policy": "appVersion"
     },

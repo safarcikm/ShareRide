@@ -1,5 +1,6 @@
 import { currentLegalDocumentRoute } from "@shareride/contracts";
 import { legalDocumentTypes, type LegalDocumentType } from "@shareride/domain";
+import { pageText } from "@shareride/i18n";
 import { useLocalSearchParams } from "expo-router";
 import { useCallback } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -46,10 +47,7 @@ export default function LegalDocumentScreen() {
         </>
       ) : (
         <>
-          <PageHead
-            title={t("seo.title", { page: result.data.title })}
-            description={t("seo.legalDescription")}
-          />
+          <PageHead {...pageText(t, { kind: "legal", title: result.data.title })} />
           <Title>{result.data.title}</Title>
           <Body>{t("legal.version", { version: result.data.version })}</Body>
           <Markdown text={result.data.body} />

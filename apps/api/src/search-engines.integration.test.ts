@@ -30,6 +30,16 @@ beforeAll(async () => {
     { ...base, id: point("active"), nameIs: "N1 Selfossi", status: "active", searchText: "n1" },
     { ...base, id: point("paused"), nameIs: "Lokað", status: "paused", searchText: "lokad" },
     { ...base, id: point("draft"), nameIs: "Drög", status: "draft", searchText: "drog" },
+    { ...base, id: point("retiring"), nameIs: "Hættir", status: "retiring", searchText: "haettir" },
+    { ...base, id: point("retired"), nameIs: "Hætt", status: "retired", searchText: "haett" },
+    {
+      ...base,
+      id: point("sample-point"),
+      nameIs: "Sýnisstaður",
+      status: "active",
+      searchText: "synisstadur",
+      sample: true,
+    },
   ]);
   await api.connection.db.insert(schema.places).values([
     {
@@ -104,7 +114,7 @@ describe("the sitemap on production (spec 23, 3.7)", () => {
     );
     // About's old address only redirects (spec 30, 3.2).
     expect(listed).not.toContain("/legal");
-    for (const left of ["paused", "draft", "sample-place"]) {
+    for (const left of ["paused", "draft", "retiring", "retired", "sample-point", "sample-place"]) {
       expect(xml, left).not.toContain(point(left));
     }
     // The seed's sample points are not the real ones.
@@ -131,16 +141,29 @@ describe("what a meeting point's or a place's address is about (spec 23, 3.6)", 
     });
   });
 
-  it("says the others are missing: not active, a sample, unknown or not an ID", async () => {
+  it("says the others the page shows are missing from the list: paused or a sample", async () => {
     const find = subjectFinder(api.connection.db);
     for (const path of [
       `/meeting-points/${point("paused")}`,
-      `/meeting-points/${point("draft")}`,
+      `/meeting-points/${point("retiring")}`,
+      `/meeting-points/${point("sample-point")}`,
       `/places/${point("sample-place")}`,
-      `/places/${point("nobody")}`,
-      "/meeting-points/not-an-id",
     ]) {
       expect(await find(path), path).toEqual({ kind: "missing" });
+    }
+  });
+
+  it("says the page cannot find the rest: not shown, unknown or not an ID", async () => {
+    const find = subjectFinder(api.connection.db);
+    for (const path of [
+      `/meeting-points/${point("draft")}`,
+      `/meeting-points/${point("retired")}`,
+      `/meeting-points/${point("nobody")}`,
+      `/places/${point("nobody")}`,
+      "/meeting-points/not-an-id",
+      "/places/not-an-id",
+    ]) {
+      expect(await find(path), path).toEqual({ kind: "notFound" });
     }
   });
 

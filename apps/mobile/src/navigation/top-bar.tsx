@@ -25,6 +25,7 @@ import {
 } from "@/theme/tokens";
 import { usePalette } from "@/theme/use-palette";
 import { CountBadge } from "./count-badge";
+import { webHref } from "./link-props";
 import { refreshFrontPage } from "./front-page-refresh";
 import { menuTabOf, menuTabs } from "./menu";
 import { openPlace } from "./open-place";
@@ -87,7 +88,9 @@ export function TopBar({
       <View testID="top-bar-content" style={styles.content}>
         <View style={styles.brandSide}>
           <Pressable
-            {...(onWeb ? ({ role: "link", href: "/" } as const) : { accessibilityRole: "link" })}
+            {...(onWeb
+              ? ({ role: "link", href: webHref("/") } as const)
+              : { accessibilityRole: "link" })}
             accessibilityLabel={t("nav.home")}
             onPress={(event) => {
               if (opensElsewhere(event)) return;
@@ -139,7 +142,7 @@ function Place({
   const a11y = onWeb
     ? ({
         role: "link",
-        href: tab.href,
+        href: webHref(tab.href),
         "aria-current": chosen ? "page" : undefined,
       } as const)
     : ({ accessibilityRole: "tab", accessibilityState: { selected: chosen } } as const);
