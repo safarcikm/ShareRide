@@ -6,6 +6,7 @@ import {
   deleteTripRoute,
   myTripRoute,
   myTripsRoute,
+  pagesTripRoute,
   publishTripRoute,
   quoteRoute,
   stopsAlongRoute,
@@ -210,12 +211,27 @@ export function registerDraftRoutes(
         );
   });
 
+  app.openapi(toOpenApiRoute(pagesTripRoute, requireAuth), async (c) => {
+    const { id } = validated(c, "param", pagesTripRoute.request.params);
+    const { post } = validated(c, "json", pagesTripRoute.request.body);
+    const result = await drafts.setPages(authOf(c).userId, id, post);
+    if (result.ok) return c.json(result.value, 200);
+    return result.error.code === "not_found"
+      ? tripNotFound(c)
+      : errorResponse(
+          c,
+          409,
+          "pages_not_changeable",
+          "Posting this trip on PuffinRide's pages can't be turned on now.",
+        );
+  });
+
   app.openapi(toOpenApiRoute(publishTripRoute, requireAuth), async (c) => {
     const { id } = validated(c, "param", publishTripRoute.request.params);
-    validated(c, "json", publishTripRoute.request.body);
+    const { postOnPages } = validated(c, "json", publishTripRoute.request.body);
     // Drafts and changes to published trips go on; only a new trip waits.
     if (await paused("trips")) return pausedResponse(c, "trips");
-    const result = await drafts.publish(authOf(c).userId, id);
+    const result = await drafts.publish(authOf(c).userId, id, postOnPages ?? []);
     if (result.ok) return c.json(result.value, 200);
     switch (result.error.code) {
       case "account_suspended":

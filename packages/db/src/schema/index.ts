@@ -10,6 +10,7 @@ export * from "./legal.ts";
 export * from "./meeting-points.ts";
 export * from "./metrics.ts";
 export * from "./notifications.ts";
+export * from "./pages.ts";
 export * from "./payments.ts";
 export * from "./trip-day.ts";
 export * from "./privacy.ts";

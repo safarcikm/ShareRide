@@ -11,6 +11,7 @@ import type {
   TripChangeEffect,
   Vehicle,
 } from "@shareride/contracts";
+import { noTripPages } from "@shareride/contracts";
 import {
   defaultSettingValues,
   defaultTripSettings,
@@ -268,6 +269,7 @@ export function tripsApi(
       phase: null,
       priceSettings: startingPriceSettings,
       co2: null,
+      pages: noTripPages,
     };
     return ok(201, store(trip));
   });
@@ -589,6 +591,7 @@ export function plannedDraft(changes: Partial<MyTrip> = {}): MyTrip {
     phase: null,
     priceSettings: startingPriceSettings,
     co2: null,
+    pages: noTripPages,
     ...changes,
   };
 }

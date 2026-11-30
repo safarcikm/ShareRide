@@ -14,7 +14,13 @@ import { passengerRow } from "./support/driver-ride";
 import { twiceAsLarge } from "./support/layout";
 import { aPerson, personId, showPerson } from "./support/person";
 import { addPhotoBeforePublishing } from "./support/photo";
-import { chooseTime, openTrip, postTripToSelfoss, tomorrow } from "./support/trips";
+import {
+  checkTripToSelfoss,
+  chooseTime,
+  openTrip,
+  postTripToSelfoss,
+  tomorrow,
+} from "./support/trips";
 
 // Pictures of screens for the specs (docs/specs/images), kept in git with
 // the script that makes them. Not a check: skipped unless PICTURES_DIR names
@@ -1400,5 +1406,71 @@ test.describe("pictures", () => {
       await shootBara("5-profile", "dark");
     }
     await other.close();
+  });
+
+  // New rides on PuffinRide's own Facebook Page and Instagram (spec 38, 5):
+  // the box on Check and publish, and the part on Share this ride in each
+  // state. The test API holds no Meta token, so the console's switches and
+  // where the ride stands are answered here.
+  test("new rides on our pages (spec 38)", async ({ page }, info) => {
+    test.setTimeout(180_000);
+    const folder = join(root ?? "", "new-rides-on-our-pages");
+    mkdirSync(folder, { recursive: true });
+    const wide = info.project.name === "desktop";
+    const window = wide ? { width: 1280, height: 720 } : (page.viewportSize() ?? null);
+    if (window === null) throw new Error("The page has no size");
+    await page.setViewportSize(window);
+    const shoot = shooter(page, folder, window, wide);
+    await page.route(/\/v1\/config$/, async (route) => {
+      const response = await route.fetch();
+      const config = (await response.json()) as object;
+      await route.fulfill({
+        response,
+        json: { ...config, pageNetworks: ["facebook", "instagram"] },
+      });
+    });
+
+    // Bára's first ride gets her photo, car and licence in place; the
+    // second is the one on the pictures.
+    await signUp(page, english, "Bára");
+    await postTripToSelfoss(page, "09:00");
+    await checkTripToSelfoss(page, "15:00");
+    const box = page.getByRole("checkbox", {
+      name: "Also post it on PuffinRide's Facebook and Instagram",
+    });
+    await expect(box).toBeVisible();
+    await shoot("check-and-publish", "light");
+    await page.getByRole("button", { name: "Publish ride" }).click();
+    await expect(page.getByRole("heading", { name: "Your ride is published" })).toBeVisible();
+    const [, tripId = ""] = /\/drive\/trips\/([0-9a-f-]+)\/published/.exec(page.url()) ?? [];
+
+    // Where the ride stands, as the API would say it with the token.
+    const at = new Date(Date.now() + 15 * 60_000).toISOString();
+    const states = {
+      off: { state: "off", at: null, facebookLink: null },
+      due: { state: "due", at, facebookLink: null },
+      posted: { state: "posted", at, facebookLink: "https://www.facebook.com/111/posts/1" },
+      "taken-off": { state: "taken_off", at: null, facebookLink: null },
+    } as const;
+    let standing: (typeof states)[keyof typeof states] = states.due;
+    await page.route(new RegExp(`/v1/me/trips/${tripId}$`), async (route) => {
+      const response = await route.fetch();
+      const trip = (await response.json()) as object;
+      await route.fulfill({
+        response,
+        json: { ...trip, pages: { ...standing, networks: ["facebook", "instagram"] } },
+      });
+    });
+    const part = page.getByTestId("pages-part").filter({ visible: true });
+    for (const [name, pages] of Object.entries(states)) {
+      standing = pages;
+      await page.goto(`/drive/trips/${tripId}/share`);
+      await expect(part).toBeVisible();
+      if (name === "due") await shoot("share-this-ride", "light");
+      if (!wide) {
+        await page.waitForTimeout(300);
+        await part.screenshot({ path: join(folder, `part-${name}-phone.png`) });
+      }
+    }
   });
 });

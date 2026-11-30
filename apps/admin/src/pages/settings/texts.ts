@@ -19,6 +19,7 @@ export const groupKeys = {
   co2: "admin.settings.group.co2",
   apps: "admin.settings.group.apps",
   front_page: "admin.settings.group.front_page",
+  pages: "admin.settings.group.pages",
 } as const satisfies Record<SettingGroup, MessageKey>;
 
 /** What to know before changing anything in a group. */
@@ -154,6 +155,14 @@ const settingTexts = {
   festive_days: {
     name: "admin.settings.name.festive_days",
     help: "admin.settings.help.festive_days",
+  },
+  post_rides_facebook: {
+    name: "admin.settings.name.post_rides_facebook",
+    help: "admin.settings.help.post_rides_facebook",
+  },
+  post_rides_instagram: {
+    name: "admin.settings.name.post_rides_instagram",
+    help: "admin.settings.help.post_rides_instagram",
   },
 } as const satisfies Record<SettingKey, SettingTexts>;
 

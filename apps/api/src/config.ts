@@ -29,6 +29,9 @@ function isP256Key(pem: string): boolean {
   }
 }
 
+/** A Page or Instagram account ID at Meta: digits only. */
+const metaId = /^\d{1,30}$/;
+
 /** An empty value counts as unset, as Render's empty `sync: false` entries are. */
 const unsetIfEmpty = <T extends z.ZodType>(schema: T) =>
   z.preprocess((value) => (value === "" ? undefined : value), schema);
@@ -211,8 +214,35 @@ const environmentSchema = z
      * provider is on.
      */
     API_ORIGIN: unsetIfEmpty(originSchema.optional()),
+    /**
+     * PuffinRide's Facebook Page and its linked Instagram account (spec 38,
+     * ADR 0058): the Page's ID and long-lived token, in production only
+     * (R38.5). Without the token nothing is posted; without the Instagram
+     * account, stories are not set up.
+     */
+    META_PAGE_ID: unsetIfEmpty(z.string().regex(metaId).optional()),
+    META_PAGE_TOKEN: unsetIfEmpty(z.string().min(1).optional()),
+    META_INSTAGRAM_ID: unsetIfEmpty(z.string().regex(metaId).optional()),
   })
   .superRefine((env, context) => {
+    if (env.META_PAGE_TOKEN !== undefined && deploymentOf(env) !== "production") {
+      context.addIssue({
+        code: "custom",
+        path: ["META_PAGE_TOKEN"],
+        message: "only production posts on the Page and Instagram (spec 38, R38.5)",
+      });
+    } else if (env.META_PAGE_TOKEN !== undefined) {
+      // The post links to the ride's page; Meta fetches the story's picture from the API.
+      for (const key of ["META_PAGE_ID", "WEB_APP_URL", "API_ORIGIN"] as const) {
+        if (env[key] === undefined) {
+          context.addIssue({
+            code: "custom",
+            path: [key],
+            message: "needed when META_PAGE_TOKEN is set",
+          });
+        }
+      }
+    }
     if (env.NODE_ENV === "production" && env.AUTH_SECRET.startsWith("local-only-")) {
       context.addIssue({
         code: "custom",
@@ -547,6 +577,20 @@ export interface Config {
   readonly analytics: Analytics | null;
   /** The oldest phone app version the API serves, or null for every one (spec 32, R32.4). */
   readonly oldestAppVersion: string | null;
+  /** PuffinRide's Facebook Page and Instagram, or null where nothing is posted (spec 38). */
+  readonly pages: PagesConfig | null;
+}
+
+export interface PagesConfig {
+  readonly pageId: string;
+  /** The Page's long-lived token: a secret, never logged. */
+  readonly token: string;
+  /** The Instagram business account linked to the Page; null when stories are not set up. */
+  readonly instagramId: string | null;
+  /** The website, whose ride pages the posts link to. */
+  readonly webAppUrl: string;
+  /** The API's public origin, where Meta fetches a story's picture. */
+  readonly apiOrigin: string;
 }
 
 export class ConfigError extends Error {
@@ -708,5 +752,18 @@ export function loadConfig(environment: Readonly<Record<string, string | undefin
         ? null
         : { googleMeasurementId: env.GOOGLE_ANALYTICS_ID },
     oldestAppVersion: env.OLDEST_APP_VERSION ?? null,
+    pages:
+      env.META_PAGE_TOKEN === undefined ||
+      env.META_PAGE_ID === undefined ||
+      env.WEB_APP_URL === undefined ||
+      env.API_ORIGIN === undefined
+        ? null
+        : {
+            pageId: env.META_PAGE_ID,
+            token: env.META_PAGE_TOKEN,
+            instagramId: env.META_INSTAGRAM_ID ?? null,
+            webAppUrl: env.WEB_APP_URL,
+            apiOrigin: env.API_ORIGIN,
+          },
   };
 }

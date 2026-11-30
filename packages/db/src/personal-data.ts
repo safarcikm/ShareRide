@@ -207,12 +207,31 @@ export const personalData: Readonly<Record<string, TablePrivacy>> = {
         "chat",
         "cancelledBy",
         "cancelReason",
+        // The networks it was to be posted on (spec 38): no more than a choice.
+        "postOnPages",
       ],
       // The operator's note on whether its cancellation counts was theirs only.
       ["note", "cancelNote", "overruleNote"],
       "drafts are deleted, and trips not yet departed are cancelled first",
     ),
   },
+  // A ride's post on PuffinRide's Facebook Page or Instagram (spec 38, 7):
+  // the trip's ID and Meta's IDs, no person. An erasure cancels the trips
+  // first, so their Facebook posts are removed; a removal still owed stays,
+  // and 3 years after the trip it no longer names the trip.
+  page_posts: {
+    category: "trips_and_bookings",
+    export: {
+      leftOut:
+        "IDs of the posts on PuffinRide's pages; the trip's route and times are in its own part",
+    },
+    personColumns: [],
+    onDeletion: {
+      rows: "leave",
+      note: "the trips are cancelled first, which removes their Facebook posts; stories end within 24 hours",
+    },
+  },
+  page_posting_state: notAboutAPerson("whether posting on PuffinRide's pages is stopped, one row"),
   trip_stops: {
     category: "trips_and_bookings",
     export: { section: "trips_posted" },

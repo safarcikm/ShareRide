@@ -35,6 +35,8 @@ export const en = {
   "seo.tripStops": "Stops on the way: {stops}",
   "seo.tripMoreStops": "{stops} and {count} more",
   "seo.tripFreeSeats": "Free seats",
+  "seo.storySite": "puffinride.is",
+  "seo.storyLinkInBio": "Link in bio",
   "seo.cookiesDescription":
     "What the PuffinRide website keeps on your device, and your choice about Google Analytics.",
   "carpool.title": "Carpool in Iceland",
@@ -1311,6 +1313,29 @@ export const en = {
   "shareRide.post.offer": "Offering a ride: {route}",
   "shareRide.post.book": "Book a seat on PuffinRide:",
   "shareRide.post.ask": "Ask for a seat on PuffinRide:",
+  // A ride on PuffinRide's own Facebook Page (spec 38, 3.3): written for
+  // PuffinRide, not the driver; the last line has both languages.
+  "pages.post.offer": "Ride on offer: {route}",
+  "pages.post.book": "Bókaðu sæti · Book a seat 👇",
+  "pages.post.ask": "Óskaðu eftir sæti · Ask for a seat 👇",
+  // The box above Publish ride (spec 38, 3.2): the networks whose switch is on.
+  "pages.box": "Also post it on PuffinRide's Facebook and Instagram",
+  "pages.boxFacebook": "Also post it on PuffinRide's Facebook",
+  "pages.boxInstagram": "Also post it on PuffinRide's Instagram",
+  "pages.boxHint":
+    "Only the route, the day and the time, with a link. Never your name, photo, car or price.",
+  // Share this ride's part (spec 38, 3.2, items 4 and 5), naming the networks it applies to.
+  "pages.heading": "On PuffinRide's pages",
+  "pages.networks.both": "Facebook and Instagram",
+  "pages.networks.facebook": "Facebook",
+  "pages.networks.instagram": "Instagram",
+  "pages.off": "Not on PuffinRide's pages. Turn it on to post it on PuffinRide's {networks}.",
+  "pages.due": "It goes on PuffinRide's {networks} at about {time}.",
+  "pages.posted": "On PuffinRide's {networks} since {time}.",
+  "pages.see": "See it on Facebook",
+  "pages.takenOff": "Taken off PuffinRide's pages.",
+  "pages.removingPost": "We remove the Facebook post within a few minutes.",
+  "pages.storyEnds": "The Instagram story ends by itself within 24 hours.",
   "shareRide.story": "Story on Instagram",
   "shareRide.storyHint":
     "A picture of your ride for your story. Instagram doesn't take links in posts, so add the link with a link sticker.",
@@ -1812,6 +1837,19 @@ export const en = {
   "notify.newMembersOpen": "Open the console",
   "notify.newMembersFooter":
     "You get this email because you turned on emails about new members in the PuffinRide console. Turn them off there, under Emails to you.",
+  "notify.pagesTokenStopped": "PuffinRide can't post on Facebook and Instagram",
+  "notify.pagesTokenStoppedBody":
+    "Meta says the Page's token no longer works, so PuffinRide has stopped posting new rides on its Facebook Page and Instagram. Posts that are up stay as they are.\n\nMake a new token and put it in Render as META_PAGE_TOKEN. Posting starts again by itself.",
+  "notify.pagesSteps": "See the steps",
+  "notify.pagesRemoveByHand": "Remove a post by hand",
+  "notify.pagesRemoveFacebookBody":
+    "PuffinRide has tried for 24 hours to remove its Facebook post of this ride, and Meta has not taken it. Please remove it on the Page.",
+  "notify.pagesRemoveStoryBody":
+    "The driver of this ride no longer wants it on PuffinRide's pages, and an app cannot remove an Instagram story. Please remove the story in Instagram. It ends by itself 24 hours after it went up.",
+  "notify.pagesRide": "The ride: {route}, {when}.",
+  "notify.pagesOpenPost": "Open the post",
+  "notify.pagesOpenInstagram": "Open Instagram",
+  "notify.pagesFooter": "You get this email because you can use the PuffinRide console.",
   "notify.privacyRequestAnswered": "The answer to your question about your data",
   "notify.privacyRequestAnsweredBody":
     "You asked us about your data on {date}. Here is our answer:",
@@ -2273,6 +2311,8 @@ export const en = {
   "export.value.kind.announcement_test": "Test of an announcement",
   "export.value.kind.switch_still_off": "A switch is still off",
   "export.value.kind.new_members": "New members joined",
+  "export.value.kind.pages_token_stopped": "Posting on Facebook and Instagram stopped",
+  "export.value.kind.pages_remove_by_hand": "A post to remove by hand",
   "export.value.kind.warning": "Warning",
   "export.value.kind.content_hidden": "Content removed",
   "export.value.kind.suspension": "Suspension",
@@ -2681,6 +2721,18 @@ export const en = {
   "admin.settings.group.co2": "CO2",
   "admin.settings.group.apps": "Phone apps",
   "admin.settings.group.front_page": "Front page",
+  "admin.settings.group.pages": "Facebook and Instagram",
+  "admin.settings.pages.status": "How posting stands",
+  "admin.settings.pages.lastPost": "Last post on Facebook: {when}",
+  "admin.settings.pages.lastStory": "Last story on Instagram: {when}",
+  "admin.settings.pages.noneYet": "none yet",
+  "admin.settings.pages.facebookNotSetUp": "Facebook: Not set up: the token is missing.",
+  "admin.settings.pages.instagramNotSetUp": "Instagram: Not set up: the token is missing.",
+  "admin.settings.pages.lastProblem": "Last problem: {problem}, {when}",
+  "admin.settings.pages.noProblem": "Last problem: none",
+  "admin.settings.pages.stopped":
+    "Stopped since {when}: Meta says the token no longer works. Posting starts again once a new token is in Render.",
+  "admin.settings.pages.loadFailed": "Could not read how posting stands.",
   "admin.settings.groupNote.terms":
     "The terms of service state these values. Publish new terms with a change, or the terms and the app will disagree.",
   "admin.settings.group.switches": "Switches for emergencies",
@@ -2773,6 +2825,12 @@ export const en = {
   "admin.settings.name.festive_days": "Festive days on the front page",
   "admin.settings.help.festive_days":
     "The front page's banner dresses up for Christmas, 17 June and the other days. Turn it off on a day when a party would be wrong; the seasons stay.",
+  "admin.settings.name.post_rides_facebook": "Post new rides on Facebook",
+  "admin.settings.help.post_rides_facebook":
+    "Posts each new ride on PuffinRide's Facebook Page 15 minutes after it is published, unless its driver unticked it (spec 38).",
+  "admin.settings.name.post_rides_instagram": "Post new rides on Instagram",
+  "admin.settings.help.post_rides_instagram":
+    "Posts each new ride as a story on PuffinRide's Instagram 15 minutes after it is published, unless its driver unticked it (spec 38).",
   "admin.settings.on": "On",
   "admin.settings.off": "Off",
   "admin.settings.unit.people": "{count, plural, one {{value} person} other {{value} people}}",

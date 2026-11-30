@@ -1707,6 +1707,50 @@ releases follow [Semantic Versioning](https://semver.org/).
   Yule Cat stands over the farmhouse, alone after the 24th and beside New
   Year's fireworks. On the website the Lad pops up as the car stops and
   the cat swishes his tail and blinks.
+- New rides on PuffinRide's Facebook Page and Instagram (spec 38, ADR
+  0058), first part: the rules for when a ride is posted, changed and
+  taken off, the words of the Facebook post in Icelandic and English, and
+  two console switches under "Facebook and Instagram", "Post new rides on
+  Facebook" (`post_rides_facebook`) and "Post new rides on Instagram"
+  (`post_rides_instagram`), both off. Nothing is posted yet.
+- New rides on PuffinRide's pages, second part (spec 38): Publish takes
+  the networks the box named (`postOnPages`; an app from before sends
+  none, so its rides are not posted), each due 15 minutes later;
+  `PUT /v1/trips/{id}/pages` turns posting on (a minute later) or off (what
+  is due is cancelled; a ride that went up is taken off for good), and a
+  trip of mine says where it stands (`pages`). Tables `page_posts` and
+  `page_posting_state`, and `trips.post_on_pages`. The story PuffinRide's
+  Instagram fetches, `/v1/trips/{id}/story.jpg`, a JPEG (`jpeg-js`) that
+  says "Hlekkur í prófíl" and "puffinride.is"; the driver's own story
+  picture now says "puffinride.is" too.
+- New rides on PuffinRide's pages, third part (spec 38): the posting job,
+  every minute where the token is set (production only, `META_PAGE_ID`,
+  `META_PAGE_TOKEN`, `META_INSTAGRAM_ID`). It posts each due ride on the
+  Facebook Page and as an Instagram story through Meta's Graph API
+  (v26.0, plain `fetch`), changes the Facebook post when the day, time or
+  stops change, and removes it when the ride is cancelled, leaves or is
+  taken off. A refusal is tried again after 1, 5, 30 and 120 minutes;
+  error 190 stops posting until the token is replaced. Every operator
+  gets an email when the token stops working, and "Remove a post by hand"
+  for a Facebook post that would not go for 24 hours or a story whose
+  driver took the ride off. The console shows the last post, story and
+  problem under the switches (`GET /admin/v1/pages`). The steps to set it
+  up are in the production runbook.
+- New rides on PuffinRide's pages, fourth part (spec 38): in the app,
+  Check and publish has a ticked box above Publish ride, "Also post it on
+  PuffinRide's Facebook and Instagram" (naming only the networks whose
+  switch is on, and left out when both are off), with what the post holds
+  under it. Share this ride has "On PuffinRide's pages": where the ride
+  stands, a switch while it can still change, "See it on Facebook" once
+  it is posted, and what becomes of each post when it is taken off.
+  Pictures in `docs/specs/images/new-rides-on-our-pages/`.
+- Privacy Policy version 6 and Terms of Service version 5, in Icelandic
+  and English, not material (spec 38, 7): unless the driver unticks it,
+  a trip's route, meeting points, day and time go on PuffinRide's Facebook
+  Page and Instagram, never the driver's name, photo, car or prices; it is
+  turned off in Share this ride; Meta Platforms Ireland is a controller of
+  its own, with the Page Insights joint controllership; and the licence in
+  13.2 covers it. An announcement is kept for when there are real members.
 
 ### Fixed
 

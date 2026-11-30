@@ -4,7 +4,9 @@
 > paying the driver in person (section 6.9) added 2026-11-22; the pages in
 > Profile in place of "Settings" on 2026-11-27 (as in published version 3);
 > how people sign in (3.2) and which codes come by SMS (10.3) on 2026-11-28
-> (as in published version 4).
+> (as in published version 4); the licence for showing trips on
+> PuffinRide's own Facebook Page and Instagram (14.2 here, 13.2 in the
+> published text) on 2026-11-29 (as in published version 5).
 > Placeholders are in square brackets. See the [README](README.md) for the
 > questions this draft raises.
 
@@ -273,8 +275,10 @@ When you book, you confirm and promise that:
 1. You are responsible for what you add to the service: your profile, trips,
    messages and reviews. It must be lawful and follow the Community Rules.
 2. You keep your rights to it, and you give us a non-exclusive, free licence
-   to store, show and process it to provide the service, for as long as it
-   is in the service.
+   to store, show and process it to provide the service, and to show your
+   trips' route, meeting points, day and time on PuffinRide's own Facebook
+   Page and Instagram, unless you turn that off, for as long as it is in the
+   service.
 3. You may not copy trips or profiles from the service in bulk, use
    automated tools to collect data, or try to get round its limits or
    security.

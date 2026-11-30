@@ -15,6 +15,7 @@ import {
   type NotificationKind,
   type NotificationSettings,
   type OperatorNoticeKind,
+  type PageNetwork,
   type QuickMessage,
   type ReportOutcome,
   type SwitchKey,
@@ -36,6 +37,7 @@ import {
   moderationRuleText,
   quickMessageText,
   reportOutcomeText,
+  socialProfiles,
   stopAddedText,
   type Locale,
   type MessageKey,
@@ -224,13 +226,29 @@ export function isAccountFacts(facts: {
  * R25.4), never who.
  */
 export type OperatorNoticeFacts =
-  | { readonly kind: Exclude<OperatorNoticeKind, "switch_still_off" | "new_members"> }
+  | {
+      readonly kind: Exclude<
+        OperatorNoticeKind,
+        "switch_still_off" | "new_members" | "pages_remove_by_hand"
+      >;
+    }
   | { readonly kind: "switch_still_off"; readonly off: readonly SwitchKey[] }
   | {
       readonly kind: "new_members";
       readonly count: number;
       readonly since: Date;
       readonly total: number;
+    }
+  | {
+      /** A post or story to remove by hand (spec 38, 3.5): never the driver. */
+      readonly kind: "pages_remove_by_hand";
+      readonly network: PageNetwork;
+      readonly link: string | null;
+      readonly ride: {
+        readonly from: Readonly<Record<Locale, string>>;
+        readonly to: Readonly<Record<Locale, string>>;
+        readonly departsAt: Date;
+      } | null;
     };
 
 export function isOperatorFacts(facts: {
@@ -326,6 +344,10 @@ export function notificationText(
     : bookingText(facts, locale, settings);
 }
 
+/** How to make a new Page token (spec 38, 10): the production runbook, public with the code. */
+export const pagesTokenSteps =
+  "https://github.com/safarcikm/ShareRide/blob/main/docs/operations/production.md#replace-the-token";
+
 /** The switches' names, as the console's Settings page has them. */
 const switchNames = {
   signups_open: "admin.settings.name.signups_open",
@@ -362,6 +384,42 @@ function operatorText(facts: OperatorNoticeFacts, locale: Locale): NotificationT
       path: "/admin",
       open: t("notify.newMembersOpen"),
       footer: t("notify.newMembersFooter"),
+    };
+  }
+  if (facts.kind === "pages_token_stopped") {
+    // With the steps to make a new token (spec 38, 3.6, item 4).
+    return {
+      title: t("notify.pagesTokenStopped"),
+      body: t("notify.pagesTokenStoppedBody"),
+      path: pagesTokenSteps,
+      open: t("notify.pagesSteps"),
+      footer: t("notify.pagesFooter"),
+    };
+  }
+  if (facts.kind === "pages_remove_by_hand") {
+    const { ride } = facts;
+    const rideLine =
+      ride === null
+        ? []
+        : [
+            t("notify.pagesRide", {
+              route: t("search.route", { from: ride.from[locale], to: ride.to[locale] }),
+              when: t("trip.mine.when", {
+                day: formatDay(ride.departsAt, locale),
+                time: formatClock(ride.departsAt),
+              }),
+            }),
+          ];
+    const story = facts.network === "instagram";
+    return {
+      title: t("notify.pagesRemoveByHand"),
+      body: [
+        t(story ? "notify.pagesRemoveStoryBody" : "notify.pagesRemoveFacebookBody"),
+        ...rideLine,
+      ].join("\n\n"),
+      path: story || facts.link === null ? socialProfiles[facts.network] : facts.link,
+      open: t(story ? "notify.pagesOpenInstagram" : "notify.pagesOpenPost"),
+      footer: t("notify.pagesFooter"),
     };
   }
   if (facts.kind === "console_recovered") {

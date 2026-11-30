@@ -3,7 +3,7 @@
 import { serve } from "@hono/node-server";
 import { getConnInfo } from "@hono/node-server/conninfo";
 import { connectDatabase, pingDatabase } from "@shareride/db";
-import { defaultReviewSettings, tripDaySettingsFrom } from "@shareride/domain";
+import { defaultReviewSettings, pageNetworksOn, tripDaySettingsFrom } from "@shareride/domain";
 import { createApp } from "./app.ts";
 import { ConfigError, loadConfig, type Config } from "./config.ts";
 import { createLogger } from "./logger.ts";
@@ -13,6 +13,7 @@ import { createWeeklyMetricsService } from "./modules/metrics/index.ts";
 import { endDueSuspensions } from "./modules/moderation/index.ts";
 import { moveMeetingPointsOn } from "./modules/meeting-points/index.ts";
 import { createNotificationWorker } from "./modules/notifications/index.ts";
+import { createPagePostingJob } from "./modules/pages/job.ts";
 import { createSettingsService, settingValuesIn } from "./modules/settings/index.ts";
 import { createPaymentService } from "./modules/payments/index.ts";
 import { revealDueReviews } from "./modules/reviews/index.ts";
@@ -22,6 +23,7 @@ import { clientAddress } from "./platform/client-address.ts";
 import { createExportBuilder, exportCipherPurpose } from "./modules/privacy/index.ts";
 import { createFileCipher, createKeyedHasher } from "./platform/crypto.ts";
 import { captureError, startErrorReporting } from "./platform/error-reporting.ts";
+import { createMetaPagePublisher } from "./platform/page-publisher-meta.ts";
 import { createTestPaymentProvider } from "./platform/payments.ts";
 import { createExpoPushSender } from "./platform/push-expo.ts";
 import { startRepeating } from "./platform/repeat.ts";
@@ -71,8 +73,16 @@ const exportCipher = createFileCipher(config.authSecret, exportCipherPurpose);
 const photoStorage = selectPhotoStorage(config.photos);
 // Google and Apple sign-in (ADR 0034); loadConfig refuses the stand-in in production.
 const signIn = selectSignIn(config.signIn);
+// PuffinRide's Facebook Page and Instagram (spec 38): set up where the
+// token is, which is production only (R38.5); the console's switches turn
+// each on.
+const pagesConfigured = {
+  facebook: config.pages !== null,
+  instagram: config.pages !== null && config.pages.instagramId !== null,
+};
 const app = createApp({
   logger,
+  pagesConfigured,
   checkDatabase: () => pingDatabase(database.pool),
   webOrigins: config.webOrigins,
   ...(config.webAppDir === undefined ? {} : { webAppDir: config.webAppDir }),
@@ -225,6 +235,35 @@ if (payments !== undefined) {
   );
 }
 
+// New rides on PuffinRide's Facebook Page and Instagram (spec 38, 3.1 and
+// 3.5), every minute where the token is set. A stop after Meta's error 190
+// holds for this token's fingerprint, so a new token resumes it.
+if (config.pages !== null) {
+  const pages = config.pages;
+  const postingJob = createPagePostingJob({
+    db: database.db,
+    publisher: createMetaPagePublisher({
+      pageId: pages.pageId,
+      token: pages.token,
+      instagramId: pages.instagramId,
+    }),
+    clock: () => new Date(),
+    logger,
+    captureError,
+    links: { webApp: pages.webAppUrl, api: pages.apiOrigin },
+    tokenFingerprint: createKeyedHasher(config.authSecret)("meta-page-token", pages.token),
+    switches: async () => pageNetworksOn(await settingValuesIn(database.db), pagesConfigured),
+  });
+  jobs.push(
+    every(60_000, "page-posts", async () => {
+      const run = await postingJob.runOnce();
+      if (run.posted + run.changed + run.removed + run.skipped + run.failed > 0) {
+        logger.info(run, "posts on PuffinRide's pages");
+      }
+    }),
+  );
+}
+
 // Notifications (spec 7, 3.7), every 5 seconds unless WORKER=off. Push
 // goes through Expo's push service to the devices that registered a token;
 // email is skipped as `email_off` when EMAIL_PROVIDER is none.
@@ -271,6 +310,7 @@ const server = serve({ fetch: app.fetch, port: config.port }, (info) => {
       emailProvider: config.email.provider,
       googleSignIn: config.signIn.google.mode,
       appleSignIn: config.signIn.apple.mode,
+      pages: pagesConfigured,
       worker: config.worker,
       trustedProxies: config.trustedProxies,
       webApp: config.webAppDir !== undefined,

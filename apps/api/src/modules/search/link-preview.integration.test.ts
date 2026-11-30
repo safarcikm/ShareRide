@@ -158,6 +158,43 @@ describe("GET /v1/trips/{id}/story.png (spec 28, 3.5)", () => {
   });
 });
 
+/** A JPEG's width and height, from its start-of-frame marker. */
+function jpegSize(jpeg: Buffer): { width: number; height: number } {
+  let at = 2;
+  while (at < jpeg.length) {
+    const marker = jpeg.readUInt16BE(at);
+    if (marker >= 0xffc0 && marker <= 0xffc2) {
+      return { height: jpeg.readUInt16BE(at + 5), width: jpeg.readUInt16BE(at + 7) };
+    }
+    at += 2 + jpeg.readUInt16BE(at + 2);
+  }
+  throw new Error("No start of frame.");
+}
+
+describe("GET /v1/trips/{id}/story.jpg (spec 38, 3.4)", () => {
+  it("story.jpg answers a JPEG of 1080 × 1920", async () => {
+    const response = await api.request(`/v1/trips/${north}/story.jpg?lang=is`);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("image/jpeg");
+    expect(response.headers.get("cache-control")).toBe("no-cache");
+    expect(response.headers.get("cross-origin-resource-policy")).toBe("cross-origin");
+    const jpeg = Buffer.from(await response.arrayBuffer());
+    expect([...jpeg.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
+    expect(jpegSize(jpeg)).toEqual({ width: 1080, height: 1920 });
+  });
+
+  it("story.jpg is 404 where story.png is", async () => {
+    for (const path of [
+      `/v1/trips/${home}/story.jpg`,
+      `/v1/trips/${sampleId("trip:nobody")}/story.jpg`,
+      `/v1/trips/${north}/story.jpg?fromStop=2&toStop=1`,
+      "/v1/trips/not-an-id/story.jpg",
+    ]) {
+      expect((await api.request(path)).status, path).toBe(404);
+    }
+  });
+});
+
 describe("a trip's pictures on other sites (spec 28, 3.5)", () => {
   it("lets any site show them, and nothing else the API answers", async () => {
     for (const kind of ["preview", "story"]) {

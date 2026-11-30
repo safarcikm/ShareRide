@@ -10,6 +10,7 @@ import {
   type PublicProfile,
   type Vehicle,
 } from "@shareride/contracts";
+import type { PageNetwork } from "@shareride/domain";
 import { formatMoney, inOneLine } from "@shareride/i18n";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { Camera, CarFront, IdCard, Trash2 } from "lucide-react-native";
@@ -17,9 +18,11 @@ import { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { errorText } from "@/auth/errors";
 import { useMe, useSession } from "@/auth/session";
+import { useConfig } from "@/beta/config";
 import { ActionRows } from "@/components/action-rows";
 import { Button } from "@/components/button";
 import { Card } from "@/components/card";
+import { Checkbox } from "@/components/checkbox";
 import { NeedsYouCard } from "@/components/needs-you-card";
 import { ActionNotice, Notice } from "@/components/notice";
 import { Row } from "@/components/row";
@@ -28,7 +31,7 @@ import { Body } from "@/components/text";
 import { carSummary } from "@/driving/texts";
 import { useLanguage } from "@/i18n/language";
 import { useLoadedOnFocus } from "@/lib/use-loaded";
-import { spacing, typography } from "@/theme/tokens";
+import { sizes, spacing, typography } from "@/theme/tokens";
 import { usePalette } from "@/theme/use-palette";
 import { preferenceNeeds } from "@/trip-details/trip-parts";
 import { CheckRow } from "@/trips/check-row";
@@ -47,7 +50,8 @@ import { useQuote } from "@/trips/use-quote";
  * still needed to drive, as one card with the button for the next one;
  * Delete draft, red and last, which asks first; and Publish in the bar,
  * which waits for the photo, the car and the licence and runs every check
- * again on the server. Loads again when the driver comes back from
+ * again on the server. Above Publish, the box that also posts the ride on
+ * PuffinRide's own pages (spec 38, 3.2), ticked each time the step opens. Loads again when the driver comes back from
  * changing something: the ride, what is still needed, and the driver as
  * others see them, for the ticket.
  */
@@ -123,6 +127,9 @@ function Review({
   const [problems, setProblems] = useState<string[]>([]);
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // The networks whose console switch is on; ticked each time the step opens.
+  const { pageNetworks } = useConfig();
+  const [onPages, setOnPages] = useState(true);
   // Delete draft asks first; kept, its row has focus again.
   const [deleting, setDeleting] = useState<"no" | "asking" | "kept">("no");
   const names = trip.stops.map((stop) => stop.meetingPoint.name[locale]);
@@ -153,7 +160,12 @@ function Review({
         return;
       }
     }
-    const result = await session.call(publishTripRoute, { params: { id: trip.id }, body: {} });
+    // Only the networks the box named, and none once unticked (R38.1).
+    const postOnPages = onPages ? [...pageNetworks] : [];
+    const result = await session.call(publishTripRoute, {
+      params: { id: trip.id },
+      body: { postOnPages },
+    });
     setBusy(false);
     if (result.ok) {
       leaveSteps({ pathname: "/drive/trips/[id]/published", params: { id: trip.id } });
@@ -205,6 +217,7 @@ function Review({
       back={{ pathname: "/drive/trips/[id]/price", params: { id: trip.id } }}
       footer={
         <>
+          <PagesBox networks={pageNetworks} checked={onPages} onChange={setOnPages} />
           <ActionNotice says={failure} />
           <Button
             main
@@ -328,6 +341,47 @@ function Review({
   );
 }
 
+const boxTexts = {
+  facebook: "pages.boxFacebook",
+  instagram: "pages.boxInstagram",
+  "facebook instagram": "pages.box",
+} as const;
+
+/**
+ * "Also post it on PuffinRide's Facebook and Instagram" (spec 38, 3.2,
+ * items 1 and 2), naming only the networks whose switch is on, with what
+ * goes in the post under it; left out when both are off, as nothing is
+ * promised that will not happen.
+ */
+function PagesBox({
+  networks,
+  checked,
+  onChange,
+}: {
+  readonly networks: readonly PageNetwork[];
+  readonly checked: boolean;
+  readonly onChange: (checked: boolean) => void;
+}) {
+  const { t } = useLanguage();
+  const palette = usePalette();
+  const named = (["facebook", "instagram"] as const).filter((network) =>
+    networks.includes(network),
+  );
+  if (named.length === 0) return null;
+  return (
+    <View testID="pages-box">
+      <Checkbox
+        label={t(boxTexts[named.join(" ") as keyof typeof boxTexts])}
+        checked={checked}
+        onChange={onChange}
+      />
+      <Text style={[typography.small, styles.boxHint, { color: palette.textMuted }]}>
+        {t("pages.boxHint")}
+      </Text>
+    </View>
+  );
+}
+
 type Missing = "photo" | "car" | "licence";
 
 /**
@@ -436,4 +490,6 @@ const styles = StyleSheet.create({
   problem: { paddingHorizontal: spacing.md },
   confirm: { gap: spacing.sm },
   centre: { textAlign: "center" },
+  // Under the box's label, past the box.
+  boxHint: { paddingStart: sizes.checkbox + spacing.ms },
 });

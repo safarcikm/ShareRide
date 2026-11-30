@@ -744,6 +744,18 @@ version }` with the version the page loaded: it takes a lock on the
   while it is on; off, the front page's banner shows only the season.
   The apps read the config again every 5 minutes, so it takes effect
   within that.
+- Facebook and Instagram ([spec 38](../specs/2026-11-29-new-rides-on-our-facebook-and-instagram.md),
+  3.6; ADR 0058): `post_rides_facebook` and `post_rides_instagram`,
+  switches, off by default. `GET /v1/config` gives `pageNetworks`, the
+  networks whose switch is on and whose Meta IDs are set on the server;
+  the Publish screen offers the box only for those. Under the two
+  switches, `GET /admin/v1/pages` (`modules/pages/routes.ts`) gives each
+  network's `configured` and `lastPostAt`, the `lastProblem` (Meta's
+  code and type with the network, never its message) and `stoppedAt`,
+  set while Meta refuses the token; the page shows "Last post on
+  Facebook", "Last story on Instagram", "Last problem" and "Not set up:
+  the token is missing." for a network this server cannot post on.
+  Setting it up: [production runbook](../operations/production.md#post-new-rides-on-facebook-and-instagram).
 - The apps' texts no longer state these numbers: `GET /v1/config` gives
   `freeCancellationMinutes` and `maxMoveMinutes` as they are now, and a
   booking carries its own `cancellationRules`. The terms of service do
@@ -991,6 +1003,24 @@ operator when new members join, built 2026-11-23.
   null. Not in the audit log: they change nothing for anyone else.
 - The page is `apps/admin/src/pages/emails.tsx`, in the menu above
   Passkeys: one checkbox that saves at once.
+
+### Posting on PuffinRide's pages
+
+[Spec 38](../specs/2026-11-29-new-rides-on-our-facebook-and-instagram.md),
+3.5 and 3.6, item 5: two emails to every operator with the console role,
+always, by email only and in English, not through the choices above:
+
+- `pages_token_stopped` ("PuffinRide can't post on Facebook and
+  Instagram"), from the event `PagesTokenStopped`, once a token: the
+  posting job (`modules/pages/job.ts`) records it with the stop, which
+  holds for the token's keyed fingerprint until another token is set.
+- `pages_remove_by_hand` ("Remove a post by hand"), from `PagesHandOver`
+  with the `page_posts` row: a Facebook post the job could not remove for
+  24 hours, or a story under 24 hours old whose driver took the ride off
+  or is deleting their account. `handed_over_at` makes it once. Its words
+  (`modules/pages/notices.ts`) are the network, the ride's route and day
+  while the trip is there, and the Facebook post's address; never the
+  driver. It is dropped once the job removed the Facebook post.
 
 ## Users, trips and decline rates
 

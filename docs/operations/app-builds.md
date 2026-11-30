@@ -60,6 +60,11 @@ in a chat; each goes only where its step says.
      project**, then **All: Set up all the required credentials**: yes to
      every question, so Expo registers the app ID `is.puffinride.app` and
      makes the distribution certificate and the provisioning profile.
+     Expo names a new app ID "puffinrideispuffinride" and a long code,
+     and Apple shows that name when people sign in with Apple: set its
+     description to `PuffinRide`
+     ([Turn on Sign in with Apple](staging.md#turn-on-sign-in-with-apple),
+     step 1).
    - **Go back**, **Push Notifications: Manage your Apple Push
      Notifications Key**, **Set up your project to use Push
      Notifications**: yes, a new one. "All" does not make it, and a build

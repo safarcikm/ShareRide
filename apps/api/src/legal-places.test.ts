@@ -162,3 +162,30 @@ describe("how the newest legal texts say you sign in (specs 26 and 27)", () => {
     }
   });
 });
+
+describe("how the newest legal texts say rides go on PuffinRide's pages (spec 38, 7)", () => {
+  it("the Privacy Policy says what is posted, never the driver, and where to turn it off, named as the app does", () => {
+    for (const language of locales) {
+      const t = createTranslator(language);
+      const text = textOf("privacy", language);
+      const item = text.split("\n").find((line) => line.includes("Instagram")) ?? "";
+      expect(item, language).toContain(t("shareRide.heading"));
+      expect(item, language).toMatch(
+        language === "is"
+          ? /aldrei nafnið þitt, mynd, bíl eða verð/
+          : /never your name, photo, car or prices/,
+      );
+      expect(text, language).toContain("Meta Platforms Ireland");
+      expect(text, language).toContain("Page Insights Controller Addendum");
+    }
+  });
+
+  it("the Terms' licence covers PuffinRide's own Facebook Page and Instagram, unless turned off", () => {
+    expect(textOf("terms", "en")).toContain(
+      "to show your trips' route, meeting points, day and time on PuffinRide's own Facebook Page and Instagram, unless you turn that off",
+    );
+    expect(textOf("terms", "is")).toContain(
+      "til að sýna leið ferða þinna, mótsstaði, dag og tíma á eigin Facebook-síðu og Instagram PuffinRide, nema þú slökkvir á því",
+    );
+  });
+});

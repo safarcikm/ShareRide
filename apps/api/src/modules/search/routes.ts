@@ -49,11 +49,13 @@ export interface SearchRoutesDependencies {
 
 /**
  * The addresses of a shared ride's pictures, for Hono: its link preview
- * (spec 23, 3.10, item 4) and its story (spec 28, 3.5). Any site may show them.
+ * (spec 23, 3.10, item 4), its story (spec 28, 3.5), and the story
+ * PuffinRide's Instagram fetches, a JPEG (spec 38, 3.4). Any site may show them.
  */
 export const tripPicturePaths = {
   preview: "/v1/trips/:id/preview.png",
   story: "/v1/trips/:id/story.png",
+  pageStory: "/v1/trips/:id/story.jpg",
 } as const;
 
 function searchError(c: Context, error: SearchError) {
@@ -150,7 +152,7 @@ export function registerSearchRoutes(
   // A shared ride's pictures, for its link preview (spec 23, 3.10, item 4)
   // and for a story (spec 28, 3.5): files, so not in the OpenAPI document.
   // Before /v1/trips/{id}, as above.
-  for (const kind of ["preview", "story"] as const) {
+  for (const kind of ["preview", "story", "pageStory"] as const) {
     app.get(tripPicturePaths[kind], pictureLimited, async (c) => {
       const id = c.req.param("id");
       const isId = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id);
@@ -176,7 +178,7 @@ export function registerSearchRoutes(
         });
       }
       return c.body(new Uint8Array(png), 200, {
-        "Content-Type": "image/png",
+        "Content-Type": kind === "pageStory" ? "image/jpeg" : "image/png",
         // Sites read a card's picture once; the address changes with what it
         // shows. A story is fetched when the driver shares it, as it is now.
         "Cache-Control": kind === "preview" ? "public, max-age=3600" : "no-cache",

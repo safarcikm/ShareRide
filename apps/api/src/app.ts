@@ -15,9 +15,11 @@ import {
   operatorSignInLimitsPerAddress,
   memberPasskeyRules,
   operatorPasswordRules,
+  pageNetworksOn,
   providerSignInRules,
   ridePictureLimitsPerAddress,
   searchLimitsPerAddress,
+  type PageNetwork,
   type ReturnUrlsAllowed,
   type SettingValues,
   switchKeys,
@@ -143,6 +145,7 @@ import {
   registerNotificationRoutes,
   registerOwnEmailAdminRoutes,
 } from "./modules/notifications/index.ts";
+import { registerPagesAdminRoutes } from "./modules/pages/routes.ts";
 import { createPaymentService, registerPaymentRoutes } from "./modules/payments/index.ts";
 import {
   createDeletionService,
@@ -314,6 +317,11 @@ export interface AppDependencies {
   /** The oldest phone app version served (spec 32, R32.4); every one when left out. */
   readonly oldestAppVersion?: string | null;
   /**
+   * The networks whose Meta keys the server holds, for the box on Check and
+   * publish (spec 38, 3.2, item 2); none by default.
+   */
+  readonly pagesConfigured?: Readonly<Record<PageNetwork, boolean>>;
+  /**
    * The stores whose page is public, for the website's banners and `/app`
    * (spec 35); by default from the operator's switches (ADR 0055), none
    * without a database.
@@ -464,6 +472,8 @@ export function createApp(dependencies: AppDependencies): OpenAPIHono<AppEnv> {
   /** What a public page shows from the database, for its text (spec 23, 3.11). */
   let contentFinderOfApp: FindContent | undefined;
   let appStoresOfSettings: ListedAppStores | undefined;
+  /** The networks whose Meta IDs this server has (spec 38, 3.6); none by default. */
+  const pagesConfigured = dependencies.pagesConfigured ?? { facebook: false, instagram: false };
   if (dependencies.features !== undefined) {
     const { features } = dependencies;
     // First: the guard covers only routes registered after it, and closes
@@ -703,6 +713,9 @@ export function createApp(dependencies: AppDependencies): OpenAPIHono<AppEnv> {
       reviewSettings: defaultReviewSettings,
       driving,
       co2Settings,
+      // The networks rides can be posted on now (spec 38, 3.6).
+      pageNetworks: async () =>
+        pageNetworksOn((await operatorSettings.current()).values, pagesConfigured),
     });
     registerDraftRoutes(app, trips, requireAuth, paused);
     registerTripChangeRoutes(
@@ -758,6 +771,7 @@ export function createApp(dependencies: AppDependencies): OpenAPIHono<AppEnv> {
       features.email !== undefined,
       memberPasskeys !== undefined,
       dependencies.oldestAppVersion ?? null,
+      pagesConfigured,
     );
     registerSettingsAdminRoutes(app, { ...features, settings: operatorSettings, requireOperator });
     registerInviteRoutes(app, {
@@ -793,6 +807,7 @@ export function createApp(dependencies: AppDependencies): OpenAPIHono<AppEnv> {
     );
     registerNotificationRoutes(app, { ...features, requireAuth });
     registerOwnEmailAdminRoutes(app, { ...features, requireOperator });
+    registerPagesAdminRoutes(app, { db: features.db, pagesConfigured, requireOperator });
     registerSafetyRoutes(
       app,
       {

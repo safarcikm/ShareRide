@@ -199,6 +199,12 @@ The announcement for those four versions was not sent: Martin made the
 changes quietly on 2026-11-28, as PuffinRide had no real users yet. From the
 first member on, a changed text gets its announcement.
 
+The Terms' version 5 and the Privacy Policy's version 6 (2026-11-29) say
+that new rides go on PuffinRide's own Facebook Page and Instagram unless
+the driver unticks it ([spec 38](../specs/2026-11-29-new-rides-on-our-facebook-and-instagram.md)).
+Release them before turning either Pages switch on. If PuffinRide has real
+members by then, send the announcement kept for them.
+
 ## Roll back
 
 1. Open `puffinride-api`, **Deploys**, find the last good deploy and choose
@@ -269,6 +275,87 @@ Both switches start off. The day a store page is public:
 
 If an app is taken out of its store, turn its switch off again.
 Staging has its own switches, to look at it first.
+
+## Post new rides on Facebook and Instagram
+
+Each new ride goes on PuffinRide's Facebook Page and as a story on
+PuffinRide's Instagram about 15 minutes after it is published, unless its
+driver unticked the box
+([spec 38](../specs/2026-11-29-new-rides-on-our-facebook-and-instagram.md),
+[ADR 0058](../decisions/0058-post-new-rides-through-metas-graph-api.md)).
+About 20 minutes, once, on a computer. Nothing here needs the company.
+
+1. **Instagram as a Business account.** In the Instagram app, **Settings**,
+   **Account type and tools**, **Switch to professional account**, pick
+   **Business** (not Creator), category **Transportation service**. Then
+   link it to the PuffinRide Facebook Page: in Meta Business Suite,
+   **Settings**, **Linked accounts**, **Instagram**. In **Edit profile**,
+   set the bio's link to `https://puffinride.is/rides`: a story made by an
+   app cannot have a link sticker, so the story says "Hlekkur í prófíl"
+   (Link in bio).
+2. **The Meta app.** At <https://developers.facebook.com>, with your own
+   Facebook login, register as a developer if asked, then **My Apps**,
+   **Create app**: name **PuffinRide**, type **Business**, and the use
+   cases for a Page and for Instagram (Meta names them such as **Manage
+   everything on your Page** and **Manage messaging and content on
+   Instagram**). If it asks for a business portfolio, one in your own name
+   will do; no verification. In **App settings**, **Basic**: privacy policy
+   `https://puffinride.is/privacy`, user data deletion
+   `https://puffinride.is/delete-account`, the puffin pin as the icon
+   (`design/puffinride/`). Switch the app to **Live**. No App Review: you
+   are the app's admin and the Page's, which Standard Access covers.
+3. **The token.** In the **Graph API Explorer**
+   (<https://developers.facebook.com/tools/explorer>), pick the PuffinRide
+   app and **Get User Access Token** with `pages_show_list`,
+   `pages_manage_posts`, `pages_read_engagement`, `instagram_basic` and
+   `instagram_content_publish`. Make it long-lived in the **Access Token
+   Debugger** (**Extend Access Token**), put the long-lived token back in
+   the Explorer and ask `GET me/accounts`: PuffinRide's row has the Page's
+   `id` and its `access_token`, which has no end date. Then ask
+   `GET <page id>?fields=instagram_business_account` for the Instagram
+   account's ID. Check the Page's token in the debugger: **Expires:
+   Never**. If `me/accounts` comes back empty, the Page is in a business
+   portfolio: add `business_management` to the permissions and ask again.
+4. **Render.** In `puffinride-api`, **Environment**: `META_PAGE_TOKEN` (the
+   Page's token), `META_PAGE_ID` and `META_INSTAGRAM_ID`, all three in one
+   save. Never paste the token in a chat, an email or the repository.
+   Render deploys again. Staging never gets them (R38.5): the API there
+   refuses to start with the token.
+5. **The switches.** In the console, **Settings**, **Facebook and
+   Instagram**: the lines under the switches no longer say "Not set up".
+   Turn on **Post new rides on Facebook** and **Post new rides on
+   Instagram**, with a reason such as "Meta app set up". Publish a test
+   ride from your own account: within about 16 minutes it is on the Page
+   and in the story, and "Last post" and "Last story" say when. Cancel the
+   test ride: the Facebook post goes within a few minutes; the story ends
+   by itself within 24 hours, or remove it in Instagram.
+
+To check the client against Meta without posting anything: run
+`pnpm --filter @shareride/api test:contract` on your computer with the
+three values in the shell and `META_TEST_IMAGE_URL` set to a public JPEG
+(the Page's post is made unpublished and removed; the story is left
+unpublished). Close the shell afterwards.
+
+### Replace the token
+
+The token stops working when you change your Facebook password, remove
+the app or lose your role on the Page. PuffinRide then stops posting, and
+every operator gets the email "PuffinRide can't post on Facebook and
+Instagram". Make a new Page token as in step 3 and put it in Render as
+`META_PAGE_TOKEN` (step 4). Posting starts again by itself within a
+minute of the deploy; the console's line "Stopped since" goes. Posts that
+were due meanwhile go out if their ride still leaves in 2 hours or more.
+
+### Remove a post by hand
+
+The email "Remove a post by hand" comes when a Facebook post could not be
+removed for 24 hours, or when a driver took a ride off (or started
+deleting their account) while its story was up, as an app cannot remove a
+story. Open the link in the email: remove the Facebook post on the Page,
+or the story in Instagram (open the story, **More**, **Delete**).
+
+To stop posting, turn the switches off: posts that are up stay, and still
+go when their ride is cancelled or leaves.
 
 ## Turn on photos
 

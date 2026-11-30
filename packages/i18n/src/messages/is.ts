@@ -36,6 +36,8 @@ export const is = {
   "seo.tripStops": "Mótsstaðir á leiðinni: {stops}",
   "seo.tripMoreStops": "{stops} og {count} til viðbótar",
   "seo.tripFreeSeats": "Laus sæti",
+  "seo.storySite": "puffinride.is",
+  "seo.storyLinkInBio": "Hlekkur í prófíl",
   "seo.cookiesDescription":
     "Hvað vefur PuffinRide geymir í tækinu þínu, og val þitt um Google Analytics.",
   "carpool.title": "Samferða um Ísland",
@@ -1323,6 +1325,30 @@ export const is = {
   "shareRide.post.offer": "Býð far: {route}",
   "shareRide.post.book": "Bókaðu sæti á PuffinRide:",
   "shareRide.post.ask": "Óskaðu eftir sæti á PuffinRide:",
+  // A ride on PuffinRide's own Facebook Page (spec 38, 3.3): written for
+  // PuffinRide, not the driver; the last line has both languages.
+  "pages.post.offer": "Far í boði: {route}",
+  "pages.post.book": "Bókaðu sæti · Book a seat 👇",
+  "pages.post.ask": "Óskaðu eftir sæti · Ask for a seat 👇",
+  // The box above Publish ride (spec 38, 3.2): the networks whose switch is on.
+  "pages.box": "Birta hana líka á Facebook og Instagram PuffinRide",
+  "pages.boxFacebook": "Birta hana líka á Facebook PuffinRide",
+  "pages.boxInstagram": "Birta hana líka á Instagram PuffinRide",
+  "pages.boxHint":
+    "Aðeins leiðin, dagurinn og tíminn, með hlekk. Aldrei nafnið þitt, mynd, bíll eða verð.",
+  // Share this ride's part (spec 38, 3.2, items 4 and 5), naming the networks it applies to.
+  "pages.heading": "Á síðum PuffinRide",
+  "pages.networks.both": "Facebook og Instagram",
+  "pages.networks.facebook": "Facebook",
+  "pages.networks.instagram": "Instagram",
+  "pages.off":
+    "Ekki á síðum PuffinRide. Kveiktu á þessu til að birta hana á {networks} PuffinRide.",
+  "pages.due": "Hún fer á {networks} PuffinRide um kl. {time}.",
+  "pages.posted": "Á {networks} PuffinRide frá kl. {time}.",
+  "pages.see": "Sjá hana á Facebook",
+  "pages.takenOff": "Tekin af síðum PuffinRide.",
+  "pages.removingPost": "Við fjarlægjum færsluna á Facebook innan fárra mínútna.",
+  "pages.storyEnds": "Story á Instagram hverfur sjálf innan sólarhrings.",
   "shareRide.story": "Story á Instagram",
   "shareRide.storyHint":
     "Mynd af ferðinni í story. Instagram tekur ekki hlekki í færslum, svo bættu hlekknum við með hlekkjalímmiða.",
@@ -1832,6 +1858,19 @@ export const is = {
   "notify.newMembersOpen": "Opna stjórnborðið",
   "notify.newMembersFooter":
     "Þú færð þennan póst því þú kveiktir á pósti um nýja notendur í stjórnborði PuffinRide. Þú slekkur á honum þar, undir Tölvupóstur til þín.",
+  "notify.pagesTokenStopped": "PuffinRide getur ekki birt á Facebook og Instagram",
+  "notify.pagesTokenStoppedBody":
+    "Meta segir að aðgangslykill síðunnar virki ekki lengur, svo PuffinRide er hætt að birta nýjar ferðir á Facebook-síðu sinni og Instagram. Færslur sem eru uppi standa eins og þær eru.\n\nBúðu til nýjan lykil og settu hann í Render sem META_PAGE_TOKEN. Birtingar hefjast þá aftur af sjálfu sér.",
+  "notify.pagesSteps": "Sjá skrefin",
+  "notify.pagesRemoveByHand": "Fjarlægðu færslu handvirkt",
+  "notify.pagesRemoveFacebookBody":
+    "PuffinRide hefur reynt í sólarhring að fjarlægja Facebook-færslu sína um þessa ferð og Meta hefur ekki tekið við því. Vinsamlegast fjarlægðu hana á síðunni.",
+  "notify.pagesRemoveStoryBody":
+    "Bílstjóri þessarar ferðar vill hana ekki lengur á síðum PuffinRide, og app getur ekki fjarlægt sögu á Instagram. Vinsamlegast fjarlægðu söguna á Instagram. Hún hverfur af sjálfu sér sólarhring eftir að hún birtist.",
+  "notify.pagesRide": "Ferðin: {route}, {when}.",
+  "notify.pagesOpenPost": "Opna færsluna",
+  "notify.pagesOpenInstagram": "Opna Instagram",
+  "notify.pagesFooter": "Þú færð þennan póst af því að þú hefur aðgang að stjórnborði PuffinRide.",
   "notify.privacyRequestAnswered": "Svar við spurningu þinni um gögnin þín",
   "notify.privacyRequestAnsweredBody":
     "Þú spurðir okkur um gögnin þín þann {date}. Hér er svarið okkar:",
@@ -2286,6 +2325,8 @@ export const is = {
   "export.value.kind.announcement_test": "Prófun á tilkynningu",
   "export.value.kind.switch_still_off": "Rofi er enn óvirkur",
   "export.value.kind.new_members": "Nýir notendur",
+  "export.value.kind.pages_token_stopped": "Birtingar á Facebook og Instagram stöðvuðust",
+  "export.value.kind.pages_remove_by_hand": "Færsla til að fjarlægja handvirkt",
   "export.value.kind.warning": "Viðvörun",
   "export.value.kind.content_hidden": "Efni fjarlægt",
   "export.value.kind.suspension": "Lokun aðgangs",
@@ -2701,6 +2742,18 @@ export const is = {
   "admin.settings.group.co2": "CO2",
   "admin.settings.group.apps": "Símaöpp",
   "admin.settings.group.front_page": "Forsíða",
+  "admin.settings.group.pages": "Facebook og Instagram",
+  "admin.settings.pages.status": "Staða birtinga",
+  "admin.settings.pages.lastPost": "Síðasta færsla á Facebook: {when}",
+  "admin.settings.pages.lastStory": "Síðasta saga á Instagram: {when}",
+  "admin.settings.pages.noneYet": "engin enn",
+  "admin.settings.pages.facebookNotSetUp": "Facebook: Ekki uppsett: aðgangslykilinn vantar.",
+  "admin.settings.pages.instagramNotSetUp": "Instagram: Ekki uppsett: aðgangslykilinn vantar.",
+  "admin.settings.pages.lastProblem": "Síðasta vandamál: {problem}, {when}",
+  "admin.settings.pages.noProblem": "Síðasta vandamál: ekkert",
+  "admin.settings.pages.stopped":
+    "Stöðvað frá {when}: Meta segir að aðgangslykillinn virki ekki lengur. Birtingar hefjast aftur þegar nýr lykill er kominn í Render.",
+  "admin.settings.pages.loadFailed": "Ekki tókst að lesa stöðu birtinga.",
   "admin.settings.groupNote.terms":
     "Þessi gildi standa í notkunarskilmálunum. Birtu nýja skilmála með breytingu, annars ber skilmálunum og appinu ekki saman.",
   "admin.settings.group.switches": "Neyðarrofar",
@@ -2793,6 +2846,12 @@ export const is = {
   "admin.settings.name.festive_days": "Hátíðisdagar á forsíðunni",
   "admin.settings.help.festive_days":
     "Borðinn efst á forsíðunni klæðist hátíðarbúningi um jólin, 17. júní og hina dagana. Slökktu á þessu á degi þegar veisla ætti ekki við; árstíðirnar haldast.",
+  "admin.settings.name.post_rides_facebook": "Birta nýjar ferðir á Facebook",
+  "admin.settings.help.post_rides_facebook":
+    "Birtir hverja nýja ferð á Facebook-síðu PuffinRide 15 mínútum eftir að hún er birt, nema bílstjórinn hafi tekið hakið af (spec 38).",
+  "admin.settings.name.post_rides_instagram": "Birta nýjar ferðir á Instagram",
+  "admin.settings.help.post_rides_instagram":
+    "Birtir hverja nýja ferð sem sögu á Instagram PuffinRide 15 mínútum eftir að hún er birt, nema bílstjórinn hafi tekið hakið af (spec 38).",
   "admin.settings.on": "Kveikt",
   "admin.settings.off": "Slökkt",
   "admin.settings.unit.people": "{count, plural, one {{value} manneskja} other {{value} manns}}",
