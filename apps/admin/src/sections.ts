@@ -1,3 +1,4 @@
+import { flyerConsolePath } from "@shareride/domain";
 import type { MessageKey } from "@shareride/i18n";
 import type { ComponentType } from "react";
 import { AnnouncementsPage } from "./pages/announcements/page.tsx";
@@ -46,7 +47,8 @@ export const sections: readonly Section[] = [
   { path: "/admin/feedback", title: "admin.feedback.title", Page: FeedbackPage },
   { path: "/admin/metrics", title: "admin.metrics.title", Page: MetricsPage },
   { path: "/admin/corridors", title: "admin.corridors.title", Page: CorridorsPage },
-  { path: "/admin/flyers", title: "admin.flyers.title", Page: FlyersPage },
+  // The website sends a flyer scanned in placing mode here (spec 39, 3.6).
+  { path: flyerConsolePath, title: "admin.flyers.title", Page: FlyersPage },
   {
     path: "/admin/announcements",
     title: "admin.announcements.title",

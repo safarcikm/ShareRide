@@ -2665,7 +2665,7 @@ export const is = {
   "admin.flyers.editNumbered": "Breyta athugasemdinni við miða {number}",
   "admin.flyers.placingTitle": "Að setja upp miða",
   "admin.flyers.placingOff":
-    "Byrjaðu hér í símanum, í vafranum sem myndavélin opnar tengla í (Safari á iPhone). Skannaðu svo hvern miða með myndavélinni um leið og þú setur hann upp: þessi síða opnast með númerinu hans og þú skrifar bara hvar hann er. Þínar eigin skannanir eru ekki taldar.",
+    "Byrjaðu hér í símanum, í sjálfgefna vafranum hans: þeim sem myndavélin opnar tengla í. Skannaðu svo hvern miða með myndavélinni um leið og þú setur hann upp: þessi síða opnast með númerinu hans og þú skrifar bara hvar hann er. Þínar eigin skannanir eru ekki taldar.",
   "admin.flyers.placingOn":
     "Uppsetning miða er í gangi í þessum vafra. Skannaðu miða með myndavélinni: þessi síða opnast með númerinu hans. Skannanir þínar eru ekki taldar. Þetta hættir sjálfkrafa eftir {hours} klukkustundir.",
   "admin.flyers.placingStart": "Byrja að setja upp miða",

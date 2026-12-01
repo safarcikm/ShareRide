@@ -146,7 +146,8 @@ async function readPage(root: string): Promise<string | undefined> {
  * page its text for readers that do not run the app (3.11). While the App
  * Store's page is public, every page carries Apple's banner, and `/app`
  * sends each phone to its store (spec 35, 3.3 and 3.7). A numbered
- * flyer's code is counted, then sent on to the front page (spec 39, 3.3).
+ * flyer's code is counted, then sent on to the front page (spec 39, 3.3);
+ * in placing mode it opens the flyer in the console, uncounted (3.6).
  */
 export function createWebApp(
   root: string,

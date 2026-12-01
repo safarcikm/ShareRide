@@ -2645,7 +2645,7 @@ export const en = {
   "admin.flyers.editNumbered": "Edit the note on flyer {number}",
   "admin.flyers.placingTitle": "Putting flyers up",
   "admin.flyers.placingOff":
-    "On your phone, start here, in the browser your camera opens links in (Safari on an iPhone). Then scan each flyer with the camera as you put it up: this page opens with its number, so you only write where it is. Your own scans are not counted.",
+    "On your phone, start here, in its default browser: the one its camera opens links in. Then scan each flyer with the camera as you put it up: this page opens with its number, so you only write where it is. Your own scans are not counted.",
   "admin.flyers.placingOn":
     "Placing flyers is on in this browser. Scan a flyer with the camera: this page opens with its number. Your scans are not counted. It turns off by itself after {hours} hours.",
   "admin.flyers.placingStart": "Start placing flyers",

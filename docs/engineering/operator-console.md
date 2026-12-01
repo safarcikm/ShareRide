@@ -954,7 +954,10 @@ Spec 39, 3.3 to 3.6. Each printed flyer's QR code holds
   nothing (R39.6), and the page fills the form with that flyer and its
   note so far, then drops `number` from the address. The cookie holds
   nothing else and gives no access: the console still needs its sign-in.
-  Start it on the phone, in the browser its camera opens links in.
+  Start it on the phone, in the browser its camera opens links in. It
+  works while the console is on the website's own host; moving the
+  console to a host of its own (ADR 0028) needs the change in spec 39,
+  3.6, first.
 - More flyers: `sh marketing/numbered-flyer/src/build.sh` with the first
   and last number; nothing changes on the server.
 

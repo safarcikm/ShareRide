@@ -1,5 +1,6 @@
 // node console-pictures.cjs <console build> <out dir>: the console's Flyers page in English and Icelandic,
-// with the API answered here (made-up places and figures, no people). Then turn the PNGs into WebP.
+// and on a phone putting flyers up, just after flyer 037 was scanned (spec 39, 3.6), with the API answered
+// here (made-up places and figures, no people). Then turn the PNGs into WebP.
 const { chromium } = require("playwright");
 const http = require("http"),
   fs = require("fs"),
@@ -52,15 +53,22 @@ const flyers = [
 ];
 server.listen(4177, "127.0.0.1", async () => {
   const browser = await chromium.launch();
-  for (const [name, locale, w, h] of [
-    ["2-console-flyers", "en", 1280, 1000],
-    ["3-console-flyers-is", "is", 1280, 1000],
+  for (const [name, locale, w, h, scanned] of [
+    ["2-console-flyers", "en", 1280, 1000, false],
+    ["3-console-flyers-is", "is", 1280, 1000, false],
+    ["4-console-flyer-scanned-phone", "en", 390, 844, true],
   ]) {
     const page = await browser.newPage({
       viewport: { width: w, height: h },
       deviceScaleFactor: 1,
       colorScheme: "light",
     });
+    // A phone putting flyers up: placing mode is on, and the website sent the scan of flyer 037 here.
+    if (scanned) {
+      await page
+        .context()
+        .addCookies([{ name: "sr_placing_flyers", value: "1", url: "http://127.0.0.1:4177" }]);
+    }
     await page.route("**/admin/v1/**", async (route) => {
       const url = route.request().url();
       const json = (body) =>
@@ -81,10 +89,10 @@ server.listen(4177, "127.0.0.1", async () => {
         body: JSON.stringify({ error: { code: "not_found", message: "" } }),
       });
     });
-    await page.goto("http://127.0.0.1:4177/admin/flyers");
+    await page.goto(`http://127.0.0.1:4177/admin/flyers${scanned ? "?number=037" : ""}`);
     await page.getByRole("table").waitFor();
     await page.evaluate(() => document.fonts.ready);
-    await page.screenshot({ path: path.join(out, `${name}.png`), fullPage: true });
+    await page.screenshot({ path: path.join(out, `${name}.png`), fullPage: !scanned });
     await page.close();
   }
   await browser.close();

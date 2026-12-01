@@ -133,8 +133,12 @@ code with their phone, as anyone would:
 - The Flyers page has a box, "Putting flyers up", with **Start placing
   flyers**. It puts that browser in placing mode: a cookie,
   `sr_placing_flyers=1`, for the whole site (`Path=/`), 12 hours,
-  `SameSite=Lax`, `Secure`. It holds nothing else. **Stop placing flyers**
-  removes it; the box says when it is on, and that it ends by itself.
+  `SameSite=Lax` (sent when the camera opens the address), `Secure` on
+  https. It holds nothing else. **Stop placing flyers** removes it; the box
+  says when it is on, and that it ends by itself. The box comes after the
+  form, so on a phone a scanned flyer's form is at the top, and it shows
+  even when the list could not be loaded, so placing can always be
+  stopped.
 - In placing mode a flyer's address sends the browser to
   `/admin/flyers?number=037` instead of the front page, and the scan is
   not counted: the operator's own scans would make a flyer look busier
@@ -142,13 +146,15 @@ code with their phone, as anyone would:
   the front page.
 - The Flyers page opened with `number` fills the form with that flyer's
   number and its note so far, puts the cursor in the note and says
-  "Flyer 037 scanned. Write where it is, then save." The address then
+  "Flyer 037 scanned. Write where it is, then save." (A phone may still
+  want a tap in the note before its keyboard opens.) The address then
   loses `number`, so loading the page again does not fill it again. Not
-  signed in, the sign-in page comes first, then this. After a save in
-  placing mode the cursor does not go to the number, so no keyboard opens:
-  the next flyer comes from the camera.
-- A phone's camera opens a code in the phone's default browser (Safari on
-  an iPhone), so placing mode is started in that browser; the box says so.
+  signed in (the console's session ends after 30 minutes idle), the
+  sign-in page comes first, then this. After a save in placing mode the
+  cursor does not go to the number, so no keyboard opens: the next flyer
+  comes from the camera.
+- A phone's camera opens a code in the phone's default browser, so placing
+  mode is started in that browser; the box says so.
 - No QR reader in the console: the phone's camera reads the code, so no
   new library and no camera permission.
 
@@ -157,6 +163,13 @@ cookie is sent only to `/admin/v1`, so the front page cannot see who is
 signed in, and it need not. Placing mode says only "this browser is
 putting flyers up"; anyone who sets it in their own browser gets the
 console's sign-in page and an uncounted scan, nothing more.
+
+It relies on the console being on the website's own host, as now: the
+cookie has no `Domain` and the redirect is the relative `/admin/flyers`.
+When the console moves to a host name of its own (ADR 0028, milestone 12),
+placing mode needs the cookie on `puffinride.is` for both hosts and a
+redirect to the console's origin (`ADMIN_ORIGIN`); until then it would
+quietly stop, and scans would count and open the front page.
 
 ### 3.7 More flyers later
 
@@ -177,10 +190,12 @@ of them without a change.
 
 ## 5. Screens
 
-1. [The flyer, number 001](images/numbered-flyers/1-flyer-001.webp).
+1. [The flyer, number 001, light and dark](images/numbered-flyers/1-flyer-001.webp).
 2. The console's Flyers page, with made-up figures:
    [English](images/numbered-flyers/2-console-flyers.webp) and
    [Icelandic](images/numbered-flyers/3-console-flyers-is.webp).
+3. [On a phone putting flyers up, just after flyer 037 was scanned](images/numbered-flyers/4-console-flyer-scanned-phone.webp)
+   (3.6).
 
 ## 6. Data and API
 

@@ -2,10 +2,12 @@ import {
   adminFlyersRoute,
   adminMeRoute,
   adminSetFlyerPlaceRoute,
+  adminSignInOptionsRoute,
+  adminSignInRoute,
   type AdminFlyer,
   type AdminMe,
 } from "@shareride/contracts";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ConsoleApp } from "../../app.tsx";
 import { createFakeApi, createFakePasskeys } from "../../testing/fake-api.ts";
@@ -32,11 +34,18 @@ function start(
     flyerOf(),
     flyerOf({ number: 2, place: null, scans: 3, recentScans: 0, lastScanOn: "2026-11-20" }),
   ],
+  { signedIn = true, loadFails = false } = {},
 ) {
   window.history.replaceState(null, "", path);
   const api = createFakeApi();
   const state = { flyers };
-  api.on(adminMeRoute, { status: 200, data: anna });
+  if (signedIn) {
+    api.on(adminMeRoute, { status: 200, data: anna });
+  } else {
+    api.on(adminMeRoute, { status: 401, error: { code: "operator_unauthenticated" } });
+    api.on(adminSignInOptionsRoute, { status: 200, data: { options: { challenge: "sign-in" } } });
+    api.on(adminSignInRoute, { status: 200, data: anna });
+  }
   api.on(adminFlyersRoute, () => ({
     status: 200,
     data: {
@@ -46,6 +55,7 @@ function start(
       flyers: state.flyers,
     },
   }));
+  if (loadFails) api.on(adminFlyersRoute, { status: 500, error: { code: "internal_error" } });
   api.on(adminSetFlyerPlaceRoute, (input) => {
     const number = Number((input["params"] as { number: string }).number);
     const place = (input["body"] as { place: string }).place.trim();
@@ -101,7 +111,9 @@ describe("the Flyers page", () => {
     const number = again.getByLabelText<HTMLInputElement>("Flyer number");
     expect(number.value).toBe("");
     expect(again.getByLabelText<HTMLInputElement>("Where it is").value).toBe("");
-    expect(document.activeElement).toBe(number);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(number);
+    });
     expect(api.called(adminSetFlyerPlaceRoute).at(-1)?.input).toMatchObject({
       params: { number: "5" },
       body: { place: "Kjarval, Hella" },
@@ -118,7 +130,9 @@ describe("the Flyers page", () => {
     expect(form.getByLabelText<HTMLInputElement>("Flyer number").value).toBe("037");
     const place = form.getByLabelText<HTMLInputElement>("Where it is");
     expect(place.value).toBe("Bónus Hella, notice board");
-    expect(document.activeElement).toBe(place);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(place);
+    });
     fireEvent.change(place, { target: { value: "" } });
     fireEvent.click(form.getByRole("button", { name: "Save the note" }));
     expect(await screen.findByText("The note on flyer 037 was removed.")).toBeTruthy();
@@ -196,7 +210,9 @@ describe("the Flyers page", () => {
       expect(form.getByLabelText<HTMLInputElement>("Flyer number").value).toBe("037");
       const place = form.getByLabelText<HTMLInputElement>("Where it is");
       expect(place.value).toBe("Bónus Hella, notice board");
-      expect(document.activeElement).toBe(place);
+      await waitFor(() => {
+        expect(document.activeElement).toBe(place);
+      });
       // Loading the page again does not fill the form again.
       expect(window.location.pathname).toBe("/admin/flyers");
       expect(window.location.search).toBe("");
@@ -215,16 +231,44 @@ describe("the Flyers page", () => {
       });
       fireEvent.click(form.getByRole("button", { name: "Save the note" }));
       expect(await screen.findByText("Flyer 005: Olís, Hvolsvöllur.")).toBeTruthy();
-      // While placing flyers the next one comes from the camera: no keyboard for a number.
+      // While placing flyers the next one comes from the camera: no keyboard
+      // for a number (out of placing mode the cursor goes there, above).
       const again = within(screen.getByRole("form", { name: "Where a flyer is" }));
-      expect(document.activeElement).not.toBe(again.getByLabelText("Flyer number"));
+      expect(again.getByLabelText<HTMLInputElement>("Flyer number").value).toBe("");
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(document.activeElement).toBe(document.body);
     });
 
-    it("leaves the form empty for a number that is not a flyer's", async () => {
+    it("opens the scanned flyer after signing in, when the console's session had ended", async () => {
+      document.cookie = "sr_placing_flyers=1; Path=/";
+      start("/admin/flyers?number=037", undefined, { signedIn: false });
+      fireEvent.click(await screen.findByRole("button", { name: "Sign in with a passkey" }));
+      expect(
+        await screen.findByText("Flyer 037 scanned. Write where it is, then save."),
+      ).toBeTruthy();
+      const form = within(screen.getByRole("form", { name: "Where a flyer is" }));
+      expect(form.getByLabelText<HTMLInputElement>("Flyer number").value).toBe("037");
+      expect(window.location.pathname).toBe("/admin/flyers");
+      expect(window.location.search).toBe("");
+    });
+
+    it("can be stopped even when the list could not be loaded", async () => {
+      document.cookie = "sr_placing_flyers=1; Path=/";
+      start("/admin/flyers", undefined, { loadFails: true });
+      expect(await screen.findByText("The flyers could not be loaded.")).toBeTruthy();
+      const box = within(screen.getByRole("region", { name: "Putting flyers up" }));
+      fireEvent.click(box.getByRole("button", { name: "Stop placing flyers" }));
+      expect(placingOn()).toBe(false);
+    });
+
+    it("leaves the form empty for a number that is not a flyer's, and the address clean", async () => {
       start("/admin/flyers?number=abc");
       const form = within(await screen.findByRole("form", { name: "Where a flyer is" }));
       expect(form.getByLabelText<HTMLInputElement>("Flyer number").value).toBe("");
       expect(screen.queryByText(/scanned\. Write where it is/)).toBeNull();
+      expect(window.location.search).toBe("");
     });
   });
 });

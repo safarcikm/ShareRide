@@ -12,6 +12,7 @@ import {
   flyerPlaceOf,
   flyerPlacingHours,
   flyerScannedOf,
+  flyerScannedQueryName,
 } from "@shareride/domain";
 import { formatCount, formatDate } from "@shareride/i18n";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
@@ -55,8 +56,16 @@ export function FlyersPage() {
   const [scannedShown, setScannedShown] = useState<number | null>(null);
   const scannedFilled = useRef(false);
   useEffect(() => {
-    if (scanned !== null) window.history.replaceState(null, "", window.location.pathname);
-  }, [scanned]);
+    const query = new URLSearchParams(window.location.search);
+    if (!query.has(flyerScannedQueryName)) return;
+    query.delete(flyerScannedQueryName);
+    const rest = query.toString();
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${rest === "" ? "" : `?${rest}`}`,
+    );
+  }, []);
 
   const load = useCallback(async () => {
     const result = await call(adminFlyersRoute, {});
@@ -107,6 +116,8 @@ export function FlyersPage() {
           >
             {t("admin.retry")}
           </button>
+          {/* Placing mode can still be stopped. */}
+          <PlacingBox />
         </div>
       ) : (
         <>
@@ -135,7 +146,6 @@ export function FlyersPage() {
               </button>
             </div>
           ) : null}
-          <PlacingBox />
           <PlaceForm
             key={draft.key}
             draft={draft}
@@ -157,6 +167,8 @@ export function FlyersPage() {
               void load();
             }}
           />
+          {/* After the form, so on a phone a scanned flyer's form is at the top. */}
+          <PlacingBox />
           <h2 className="type-heading">{t("admin.flyers.listTitle")}</h2>
           {loaded.overview.flyers.length === 0 ? (
             <p className="type-body muted">{t("admin.flyers.none")}</p>
@@ -181,11 +193,25 @@ export function FlyersPage() {
   );
 }
 
-/** Putting flyers up (spec 39, 3.6): placing mode in this browser, on and off. */
+/**
+ * Putting flyers up (spec 39, 3.6): placing mode in this browser, on and
+ * off. Read from the cookie on each showing, and again when the page comes
+ * back into view, so it says "off" once the cookie has run out.
+ */
 function PlacingBox() {
   const { t } = useConsole();
-  const [on, setOn] = useState(placingFlyers);
+  const [, showAgain] = useState(0);
+  const on = placingFlyers();
   const title = useId();
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible") showAgain((count) => count + 1);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, []);
   return (
     <section className="card stack" aria-labelledby={title}>
       <h2 id={title} className="type-heading">
@@ -202,7 +228,7 @@ function PlacingBox() {
           className={on ? "button-secondary type-label" : "button-primary type-button"}
           onClick={() => {
             setPlacingFlyers(!on);
-            setOn(placingFlyers());
+            showAgain((count) => count + 1);
           }}
         >
           {on ? t("admin.flyers.placingStop") : t("admin.flyers.placingStart")}
