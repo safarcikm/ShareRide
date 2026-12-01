@@ -173,9 +173,10 @@ quietly stop, and scans would count and open the front page.
 
 ### 3.7 More flyers later
 
-`sh marketing/numbered-flyer/src/build.sh <python> <build dir> <out dir> 101 200`
+`sh marketing/numbered-flyer/src/build.sh <python> <build dir> <out dir> 201 300 dark`
 draws the next hundred. The numbers go up to 9999; the website counts any
-of them without a change.
+of them without a change. The first print run (2026-12-01) is dark 001 to
+200, for 115 g Magno Satin, with the QR code in black ink alone.
 
 ## 4. Rules
 

@@ -13,7 +13,7 @@ puffinride.is today.
 | `stores/` | The App Store and Google Play pages: texts in Icelandic and English, framed screenshots at each store's size, the Play feature graphic and icon, the privacy and data safety answers, the age rating and the notes for the reviewers ([README](stores/README.md)) | 2026-11-27 |
 | `door-drop/` | What it costs to put the A5 flyer through every letterbox in Iceland, the capital area or the towns on Route 1: households, Póstdreifing and Pósturinn delivery, printing, with sources, in [README.md](door-drop/README.md) | 2026-11-28 |
 | `search/` | Being found on Google for our name and in AI answers: Martin's Search Console and Bing steps, and honest places to be mentioned and linked from, in [README.md](search/README.md) | 2026-11-28 |
-| `numbered-flyer/` | One A5 flyer in Icelandic and English, drawn in numbered copies (001 to 100), each with a QR code of its own so the console's Flyers page shows which flyers bring visitors; light and dark looks, print and home PDFs, in [README.md](numbered-flyer/README.md) | 2026-12-01 |
+| `numbered-flyer/` | One A5 flyer in Icelandic and English, drawn in numbered copies (dark 001 to 200 for the first print run, light 001 to 100), each with a QR code of its own so the console's Flyers page shows which flyers bring visitors; light and dark looks, print and home PDFs, in [README.md](numbered-flyer/README.md) | 2026-12-01 |
 
 ## Drawing them again
 
