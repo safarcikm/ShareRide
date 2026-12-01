@@ -1,5 +1,5 @@
 #!/bin/sh
-# Draw the numbered A5 flyer. Usage: sh build.sh <python with segno+pikepdf> <build dir> <out dir> [first] [last] [light|dark]
+# Draw the numbered A5 flyer. Usage: sh build.sh <python with segno+pikepdf> <build dir> <out dir> [first] [last] [light|dark|dark-day]
 # Every copy gets its own QR code, https://puffinride.is/?f=<nnn>, and its number small in the footer's corner.
 # Needs Node.js with Playwright and Ghostscript (CMYK); reuses the launch ads' drawing parts and fonts.
 set -e

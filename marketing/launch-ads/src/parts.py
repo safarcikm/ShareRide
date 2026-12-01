@@ -128,9 +128,10 @@ def lupines(points, s=1.0):
     return out
 
 
-def landscape(w=1080, horizon=300, road_y=430, sun=(800, 250, 74), ground_colour=PRIMARY, vs=1.0):
+def landscape(w=1080, horizon=300, road_y=430, sun=(800, 250, 74), ground_colour=PRIMARY, vs=1.0, lupine_xs=(170, 430, 900)):
     """Mountains with glaciers, moss hills with lupines, a road and moss ground, for a width w.
-    horizon: the foot line of the mountains; vs scales the mountains' height. The road's surface is road_y - 16 .. road_y + 30."""
+    horizon: the foot line of the mountains; vs scales the mountains' height. The road's surface is road_y - 16 .. road_y + 30.
+    lupine_xs: where the lupine clumps stand across a 1080 wide scene."""
     s = ''
     k = w / 1080.0
     def Y(dy):  # a height above the horizon, scaled
@@ -151,7 +152,8 @@ def landscape(w=1080, horizon=300, road_y=430, sun=(800, 250, 74), ground_colour
     hy = road_y - 70 * max(vs * 0.8, 1)
     s += (f'<path d="M{-20*k} {hy+10} Q{140*k} {hy-50} {330*k} {hy-6} Q{520*k} {hy+30} {700*k} {hy-24} Q{880*k} {hy-62} {1100*k} {hy-4} '
           f'L{1100*k} {road_y} L{-20*k} {road_y}Z" fill="{MOSS_LIGHT}"/>')
-    s += lupines([(170 * k, hy + 34), (430 * k, hy + 44), (900 * k, hy + 30)], s=1.15 * max(k, 0.8))
+    dys = (34, 44, 30)
+    s += lupines([(x * k, hy + dys[i % 3]) for i, x in enumerate(lupine_xs)], s=1.15 * max(k, 0.8))
     # road: verge, asphalt, dashes
     s += f'<rect x="{-10}" y="{road_y - 22}" width="{w + 20}" height="8" fill="{PRIMARY}"/>'
     s += f'<rect x="{-10}" y="{road_y - 16}" width="{w + 20}" height="46" fill="{ROAD}"/>'

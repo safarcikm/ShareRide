@@ -1756,10 +1756,10 @@ releases follow [Semantic Versioning](https://semver.org/).
   its own, with the Page Insights joint controllership; and the licence in
   13.2 covers it. An announcement is kept for when there are real members.
 - Numbered flyers (spec 39): one A5 flyer in Icelandic and English,
-  drawn in numbered copies (dark 001 to 200 for the first print run,
-  light 001 to 100), each with a QR code of its own
-  (`https://puffinride.is/?f=001` onwards, in black ink alone when printed) and its number small in a
-  corner, in a light and a dark look, saying it is carpooling
+  drawn in numbered copies (001 to 200 for the first print run), each
+  with a QR code of its own (`https://puffinride.is/?f=001` onwards, in
+  black ink alone when printed) and the App Store and Google Play badges and its number small in a
+  corner, in a light look and two dark ones (by day, at night), saying it is carpooling
   ("Samakstur um allt Ísland · Carpooling across Iceland"), as CMYK print
   PDFs with bleed and two-per-A4 home PDFs (`marketing/numbered-flyer/`). The website counts each code's scans by
   number and day, with nothing about the visitor, and sends the browser

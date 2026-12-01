@@ -21,7 +21,7 @@ own and its number printed small in a corner; the website counts the scans of ea
 number, and the console shows them, with a note of where each flyer is, so
 Martin sees which places bring visitors.
 
-![Flyer number 001 in the light and the dark look](images/numbered-flyers/1-flyer-001.webp)
+![Flyer number 001 in its three looks: dark by day, dark at night and light](images/numbered-flyers/1-flyer-001.webp)
 
 ## 2. User stories
 
@@ -51,29 +51,34 @@ Martin sees which places bring visitors.
 
 One side of A5 (148 × 210 mm, 3 mm bleed): PuffinRide's logo, "Verum
 samferða" / "Share your ride", what PuffinRide is in the words people
-search for ("Samakstur um allt Ísland · Carpooling across Iceland", Martin:
-"nobody knows what PuffinRide is"), a card for passengers ("Vantar þig far?" /
-"Need a ride?") and one for drivers ("Ertu að keyra hvort sem er?" /
-"Driving anyway?"), "Yfir 100 mótsstaðir um allt land" / "100+ meeting
-points around Iceland", the yellow car with two puffins on the road from
-Reykjavík to Akureyri, and in the green footer the QR code, "Skannaðu og
-finndu far" / "Scan to find a ride" and puffinride.is. Icelandic first,
+search for, on a green label ("Samakstur um allt Ísland" / "Carpooling
+across Iceland", Martin: "nobody knows what PuffinRide is"), a card for
+passengers ("Vantar þig far?" / "Need a ride?") and one for drivers ("Ertu
+að keyra hvort sem er?" / "Driving anyway?"), "Yfir 100 mótsstaðir um allt
+land" / "100+ meeting points around Iceland" and "Opið öllum" / "Open to
+everyone", the yellow car with two puffins on the road from Reykjavík to
+Akureyri, and in the green footer the QR code, "Skannaðu og finndu far" /
+"Scan to find a ride", puffinride.is and the App Store and Google Play
+badges (Martin: Google Play too, before the app is there). Icelandic first,
 English under it. Nothing about payments or fees (Martin's rule for
-marketing).
+marketing). Before Martin accepted it, a second designer (Fable) laid it
+out again with the same words.
 
 The number is printed only small and pale in the footer's bottom right
 corner ("037", 2 mm high, a little lighter than the footer): Martin asked
 for it to be near invisible. The code is what tells the flyers apart; the
 small number is there for a code that no longer scans.
 
-Two looks, the same words: light (the site's day colours) and dark (its
-night colours, with stars, the northern lights and the moon). The code
-stays dark on a white card in both, since some phones do not read a light
-code on dark.
+Three looks, the same words: light (the site's day colours), dark by day
+(the app's dark background around the land by day; Martin: "a dark theme
+but not necessarily night") and dark at night (the site's night colours,
+with stars, the northern lights and the moon). The code stays black on a
+white card in all of them, since some phones do not read a light code on
+dark.
 
 Files in [marketing/numbered-flyer/](../../marketing/numbered-flyer/README.md),
-for each look: a 100-page CMYK PDF for a print shop and a 50-page A4 PDF
-for a home printer (two different numbers on each sheet).
+for each look: a CMYK PDF for a print shop and an A4 PDF for a home
+printer (two different numbers on each sheet).
 
 ### 3.3 The address on the code
 
@@ -175,8 +180,8 @@ quietly stop, and scans would count and open the front page.
 
 `sh marketing/numbered-flyer/src/build.sh <python> <build dir> <out dir> 201 300 dark`
 draws the next hundred. The numbers go up to 9999; the website counts any
-of them without a change. The first print run (2026-12-01) is dark 001 to
-200, for 115 g Magno Satin, with the QR code in black ink alone.
+of them without a change. The first print run (2026-12-01) is 001 to 200,
+for 115 g Magno Satin, with the QR code in black ink alone.
 
 ## 4. Rules
 
@@ -191,7 +196,7 @@ of them without a change. The first print run (2026-12-01) is dark 001 to
 
 ## 5. Screens
 
-1. [The flyer, number 001, light and dark](images/numbered-flyers/1-flyer-001.webp).
+1. [The flyer, number 001, in its three looks](images/numbered-flyers/1-flyer-001.webp).
 2. The console's Flyers page, with made-up figures:
    [English](images/numbered-flyers/2-console-flyers.webp) and
    [Icelandic](images/numbered-flyers/3-console-flyers-is.webp).

@@ -1,8 +1,8 @@
 # How these pictures were made
 
-- `1-flyer-001.webp`: `marketing/numbered-flyer/preview-a5-001.png` and
-  `preview-a5-dark-001.png`, the flyer's own previews (see that folder's
-  README), side by side, made smaller as WebP.
+- `1-flyer-001.webp`: `marketing/numbered-flyer/preview-a5-dark-day-001.png`,
+  `preview-a5-dark-001.png` and `preview-a5-001.png`, the flyer's own
+  previews (see that folder's README), side by side, made smaller as WebP.
 - `2-console-flyers.webp`, `3-console-flyers-is.webp` and
   `4-console-flyer-scanned-phone.webp`: build the console
   (`pnpm --filter @shareride/admin exec vite build --outDir <dir>`), then
