@@ -195,8 +195,9 @@ def words(t):
 
 
 def footer(t, number):
-    # the code stays dark on white in both looks: some phones do not read a light code on dark
-    svg, ver = qr_svg(flyer_url(number), 33, "mm", border=4)
+    # the code stays dark on white in both looks: some phones do not read a light code on dark. Pure black,
+    # which the print PDF puts on the black plate alone (finish_pdf.py --black-k), so the plates cannot blur it.
+    svg, ver = qr_svg(flyer_url(number), 33, "mm", border=4, dark="#000000")
     # the padding keeps the code's square corners inside the card's round ones (at least 3.2 x (1 - 1/sqrt 2) = 0.94 mm)
     qr = (f'<div style="background:#FFFFFF;border-radius:3.2mm;padding:1.2mm;overflow:hidden;box-shadow:0 1.1mm 0 {t["qr_edge"]};flex:none">{svg}</div>')
     foot = (f'<div class="abs" style="left:{L}mm;right:{L}mm;bottom:10mm;display:flex;align-items:flex-end;gap:6mm">{qr}'
