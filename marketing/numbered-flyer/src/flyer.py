@@ -4,16 +4,19 @@
 # The number is printed only small and pale in the footer's corner: the code is what counts, and an operator
 # registers a flyer's place by scanning it; the small number is there for a code that no longer scans.
 #
-# python3 flyer.py <build dir> <first> <last> [light|dark]
+# python3 flyer.py <build dir> <first> <last> [light|dark|dark-day]
 #   -> <build>/flyer/flyer-a5-bleed.html, one page per number (154 x 216 mm = A5 + 3 mm bleed)
-# light: the day look of the site (spec 15 tokens); dark: the site's night look, with stars, the northern lights and the moon.
-import contextlib, os, random, sys
+# light: the day look of the site (spec 15 tokens); dark: the site's night look, with stars, the northern lights and the moon;
+# dark-day: the app's dark colours around the land by day.
+import base64, contextlib, io, os, random, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "launch-ads", "src"))
 import parts  # noqa: E402  (colours, logo, landscape, car, pins, icons, QR)
 from parts import beetle_on_road, ico, landscape, lockup, map_pin, qr_svg  # noqa: E402
 
 SITE = "https://puffinride.is"
+# the stores' own badges, as the website shows them (spec 35): Apple's black SVG and Google Play's PNG, in English
+BADGES = os.path.join(HERE, "..", "..", "..", "apps", "mobile", "assets", "app-promotion")
 PX = 1080 / 154.0  # scene units per mm
 L = 13  # text edge in mm: 3 mm bleed + 10 mm inside the trim
 
@@ -23,20 +26,23 @@ THEMES = {
     "light": dict(
         page="#EEF3F4", text="#1F2A30", muted="#56636B", primary="#2F6B4F", primary_soft="#E2EFE7",
         surface="#FFFFFF", edge="#D2DDE1", card_line="none", footer="#2F6B4F", footer_text="#FFFFFF",
-        footer_soft="#E2EFE7", qr_edge="#1F4A36", number="#4C8A6C",
+        footer_soft="#E2EFE7", qr_edge="#1F4A36", number="#4C8A6C", on_primary="#FFFFFF",
         scene=None,
     ),
     "dark": dict(
         page="#0B1A26", text="#ECF2F4", muted="#A6B4BB", primary="#7CC49E", primary_soft="#203A2D",
         surface="#1B252B", edge="#0B1013", card_line="#2C3940", footer="#17291F", footer_text="#ECF2F4",
-        footer_soft="#7CC49E", qr_edge="#0B1013", number="#2C4A3A",
+        footer_soft="#7CC49E", qr_edge="#0B1013", number="#2C4A3A", on_primary="#0C2117",
         sky_top="#091828", sky_low="#15304A", star="#E8F1F5", aurora="#6FE3B4", aurora2="#7FD0F0", moon="#F3EBCF",
         # what the shared landscape and pins draw with, at night
         scene=dict(COAST="#24323A", SURFACE="#3A4C55", MOSS_LIGHT="#203A2D", PRIMARY="#4E8E6C", ROAD="#3E525C",
                    LUPINE="#8F82D6", STEERING="#6E7D85", EDGE="#0B1013", TEXT="#ECF2F4"),
-        pin_surface="#1B252B", road_line="#6E7D85",
+        pin_surface="#1B252B", road_line="#6E7D85", night=True,
     ),
 }
+# Dark, but day: the app's dark background (colors.dark.background) with no stars, northern lights or moon,
+# and the land in its day colours with the sun (Martin: "a dark theme but not necessarily night").
+THEMES["dark-day"] = dict(THEMES["dark"], page="#121A1E", night=False, scene=None)
 
 
 def flyer_label(number):
@@ -79,21 +85,53 @@ html,body{{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 '''
 
 
-def chip(t, text, fs):
-    return (f'<span style="display:inline-flex;align-items:center;height:{fs*1.9:.2f}mm;padding:0 {fs*0.8:.2f}mm;border-radius:99mm;'
-            f'background:{t["primary_soft"]};color:{t["primary"]};font:700 {fs}mm/1 Nunito;white-space:nowrap">{text}</span>')
+def store_badges(h=10):
+    """The App Store badge first, then Google Play's (Apple's rule), both h mm high: 10 mm is Apple's least in print,
+    with a quarter of the height between them (Apple's clear space). Martin: Google Play too, before the app is there."""
+    from PIL import Image
+    apple = open(os.path.join(BADGES, "app-store-badge-en.svg"), encoding="utf-8").read()
+    # its black is drawn with no fill (so pure black): a hair off it keeps it rich black like Google's badge,
+    # instead of the black plate alone that finish_pdf.py --black-k gives the QR code's pure black
+    apple = apple.replace("<svg ", '<svg fill="#010101" ', 1)
+    play = Image.open(os.path.join(BADGES, "google-play-badge-en.png")).convert("RGBA")
+    play = play.crop(play.getbbox())  # the badge without the file's transparent margin
+    buf = io.BytesIO()
+    play.save(buf, "PNG")
+    uri_a = "data:image/svg+xml;base64," + base64.b64encode(apple.encode()).decode()
+    uri_p = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+    img = f'style="display:block;height:{h}mm;width:auto"'
+    return (f'<div style="display:flex;align-items:center;gap:{h / 4:.2f}mm;flex:none">'
+            f'<img src="{uri_a}" alt="Download on the App Store" {img}><img src="{uri_p}" alt="Get it on Google Play" {img}></div>')
+
+
+def tag(t, text_is, text_en):
+    """What PuffinRide is, as a filled label: the second thing one reads, and solid so the northern lights cannot dim it."""
+    return (f'<div style="display:inline-block;margin-top:2.8mm;padding:1.9mm 4.2mm 2.1mm;border-radius:3.2mm;background:{t["primary"]};color:{t["on_primary"]}">'
+            f'<p class="d" style="font-size:6.4mm;line-height:1.1;white-space:nowrap">{text_is}</p>'
+            f'<p class="d" style="margin-top:0.3mm;font-weight:500;font-size:4.7mm;line-height:1.1;white-space:nowrap">{text_en}</p></div>')
 
 
 def card(t, icon_name, h_is, h_en, p_is, p_en):
-    """One of the two cards: for passengers and for drivers."""
+    """One of the two cards: for passengers and for drivers. The icon stands beside the question, and the
+    question's block is two lines high in both, so the answers under them start on one line."""
     line = "" if t["card_line"] == "none" else f'border:0.3mm solid {t["card_line"]};'
-    return (f'<div style="flex:1;background:{t["surface"]};{line}border-radius:3.2mm;box-shadow:0 0.8mm 0 {t["edge"]};padding:3.4mm 3.4mm 3.2mm">'
-            f'<span style="display:flex;align-items:center;justify-content:center;width:8.4mm;height:8.4mm;border-radius:50%;background:{t["primary_soft"]}">'
-            f'{ico(icon_name, 4.8, t["primary"], unit="mm", sw=2.4)}</span>'
-            f'<p class="d bal" style="margin-top:2.4mm;font-size:5.2mm;line-height:1.08;color:{t["text"]}">{h_is}</p>'
-            f'<p class="d en" style="margin-top:0.6mm;font-weight:500;font-size:3.9mm;line-height:1.1">{h_en}</p>'
-            f'<p class="bal" style="margin-top:2mm;font:700 3.5mm/1.28 Nunito">{p_is}</p>'
-            f'<p class="en bal" style="margin-top:0.6mm;font:600 3.1mm/1.28 Nunito">{p_en}</p></div>')
+    return (f'<div style="flex:1;background:{t["surface"]};{line}border-radius:3.2mm;box-shadow:0 0.8mm 0 {t["edge"]};padding:3mm 3.4mm 3.2mm">'
+            f'<div style="display:flex;align-items:center;gap:2.6mm;min-height:16.2mm">'
+            f'<span style="display:flex;align-items:center;justify-content:center;width:9mm;height:9mm;border-radius:50%;background:{t["primary_soft"]};flex:none">'
+            f'{ico(icon_name, 5.2, t["primary"], unit="mm", sw=2.4)}</span>'
+            f'<div><p class="d bal" style="font-size:5.2mm;line-height:1.08;color:{t["text"]}">{h_is}</p>'
+            f'<p class="d en" style="margin-top:0.6mm;font-weight:500;font-size:3.9mm;line-height:1.1">{h_en}</p></div></div>'
+            f'<p class="bal" style="margin-top:2.4mm;font:700 3.7mm/1.28 Nunito">{p_is}</p>'
+            f'<p class="en bal" style="margin-top:0.6mm;font:600 3.3mm/1.28 Nunito">{p_en}</p></div>')
+
+
+def fact(t, icon_name, text_is, text_en):
+    """A short fact under the cards, in the cards' columns."""
+    return (f'<div style="flex:1;display:flex;align-items:center;gap:2.4mm;white-space:nowrap">'
+            f'<span style="display:flex;align-items:center;justify-content:center;width:7.4mm;height:7.4mm;border-radius:50%;background:{t["primary_soft"]};flex:none">'
+            f'{ico(icon_name, 4.2, t["primary"], unit="mm", sw=2.4)}</span>'
+            f'<span><span style="display:block;font:700 3.6mm/1.2 Nunito">{text_is}</span>'
+            f'<span class="en" style="display:block;font:600 3.2mm/1.25 Nunito">{text_en}</span></span></div>')
 
 
 def night_sky(t, W, horizon):
@@ -126,8 +164,8 @@ def night_sky(t, W, horizon):
     s += f'<path d="{ribbon(330, 150, 30, 150, 2.6)}" fill="url(#aurora)" opacity="0.55"/>'
     s += f'<path d="{ribbon(horizon - 150, 260, 34, 120, 0.3)}" fill="url(#aurora)"/>'
     s += f'<path d="{ribbon(horizon - 110, 230, 26, 80, 1.9)}" fill="url(#aurora)" opacity="0.6"/>'
-    # a crescent moon at the right, above the mountains
-    mx, my, mr = W * 0.86, horizon - 140, 34
+    # a crescent moon in the top right corner, across from the logo, clear of the words
+    mx, my, mr = W * 0.86, 18.5 * PX, 34
     s += (f'<defs><radialGradient id="glow"><stop offset="0.45" stop-color="{t["moon"]}" stop-opacity="0.16"/>'
           f'<stop offset="1" stop-color="{t["moon"]}" stop-opacity="0"/></radialGradient></defs>'
           f'<circle cx="{mx:.1f}" cy="{my:.1f}" r="{mr * 2.6:.1f}" fill="url(#glow)"/>')
@@ -140,21 +178,22 @@ def night_sky(t, W, horizon):
 def scene(t):
     """Reykjavík to Akureyri: mountains, the road and the yellow car with two puffins, as on the site."""
     W, H = 1080, 216 * PX
-    road_y = 160.5 * PX
-    horizon = road_y - 100
+    road_y = 158.5 * PX  # the footer below it holds the code, the address and the stores' badges
+    horizon = road_y - 80
     dark = t["scene"] is not None
-    s = night_sky(t, W, horizon) if dark else ''
+    s = night_sky(t, W, horizon) if t.get("night") else ''
     with scene_colours(t):
-        sun = None if dark else (W * 0.935, horizon - 22 * 1.1 - 22, 48)
-        s += landscape(W, horizon=horizon, road_y=road_y, sun=sun, vs=1.1, ground_colour=t["footer"])
+        sun = None if dark else (W * 0.935, horizon - 22 * 0.6 - 22, 48)
+        # low mountains, so the glacier stays clear of the words above; the lupines between the pins and the car
+        s += landscape(W, horizon=horizon, road_y=road_y, sun=sun, vs=0.6, ground_colour=t["footer"], lupine_xs=(262, 818))
         if dark:  # the road's dashes in the night's road line, not white
             s = s.replace('fill="#3A4C55" opacity="0.85"', f'fill="{t["road_line"]}" opacity="0.9"')
         ground = road_y - 20
         s += pin(t, W * 0.14, ground, "Reykjavík")
         s += pin(t, W * 0.86, ground, "Akureyri")
-        car, k, top = beetle_on_road(W * 0.5 - 215 + 16, road_y + 8, 430, kind="two")
-        if dark:  # the headlight's beam on the road ahead
-            hx, hy = W * 0.5 - 215 + 16 + 430 * 0.955, top + 76 * k
+        car, k, top = beetle_on_road(W * 0.5 - 175 + 16, road_y + 8, 350, kind="two")
+        if t.get("night"):  # the headlight's beam on the road ahead
+            hx, hy = W * 0.5 - 175 + 16 + 350 * 0.955, top + 76 * k
             s += (f'<defs><linearGradient id="beam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFF6D8" stop-opacity="0.45"/>'
                   f'<stop offset="1" stop-color="#FFF6D8" stop-opacity="0"/></linearGradient></defs>'
                   f'<path d="M{hx:.1f} {hy - 6:.1f} L{hx + 230:.1f} {road_y - 34:.1f} L{hx + 230:.1f} {road_y + 30:.1f} L{hx:.1f} {hy + 8:.1f}Z" fill="url(#beam)"/>')
@@ -172,39 +211,38 @@ def pin(t, cx, ground, label):
 
 
 def words(t):
-    s = f'<div class="abs" style="left:{L}mm;right:{L}mm;top:13mm">'
-    s += f'<div style="display:flex;align-items:center;justify-content:space-between">{lockup(11, "mm", colour=t["text"])}{chip(t, "Opið öllum · Open to everyone", 3.1)}</div>'
-    s += f'<h1 class="d" style="margin-top:5.6mm;font-size:15mm;line-height:1;color:{t["text"]}">Verum samferða</h1>'
-    s += '<p class="d en" style="margin-top:1.6mm;font-weight:500;font-size:7mm;line-height:1.1">Share your ride</p>'
+    s = f'<div class="abs" style="left:{L}mm;right:{L}mm;top:12mm">'
+    s += lockup(11, "mm", colour=t["text"])
+    s += f'<h1 class="d" style="margin-top:4mm;font-size:17mm;line-height:1;white-space:nowrap;color:{t["text"]}">Verum samferða</h1>'
+    s += '<p class="d en" style="margin-top:1.2mm;font-weight:500;font-size:6.2mm;line-height:1.1">Share your ride</p>'
     # what PuffinRide is, in the words people search for (the site's home.intro and search texts)
-    s += (f'<p style="margin-top:2.2mm;font:800 4.4mm/1.2 Nunito;color:{t["primary"]}">Samakstur um allt Ísland'
-          f'<span style="font-weight:700;color:{t["muted"]}"> · Carpooling across Iceland</span></p>')
-    s += '<div style="margin-top:4mm;display:flex;gap:4mm">'
+    s += tag(t, "Samakstur um allt Ísland", "Carpooling across Iceland")
+    s += '<div style="margin-top:3mm;display:flex;gap:4mm">'
     s += card(t, "search", "Vantar þig far?", "Need a ride?",
               "Finndu laust sæti í bíl sem fer þína leið.", "Find a free seat in a car that's going your way.")
     s += card(t, "car", "Ertu að keyra hvort sem er?", "Driving anyway?",
               "Bjóddu lausu sætin í bílnum þínum.", "Offer the free seats in your car.")
     s += '</div>'
-    s += (f'<div style="margin-top:3.4mm;display:flex;align-items:center;gap:2.8mm">'
-          f'<span style="display:flex;align-items:center;justify-content:center;width:7.4mm;height:7.4mm;border-radius:50%;background:{t["primary_soft"]};flex:none">'
-          f'{ico("pin", 4.2, t["primary"], unit="mm", sw=2.4)}</span>'
-          f'<span><span style="display:block;font:700 3.7mm/1.2 Nunito">Yfir 100 mótsstaðir um allt land</span>'
-          f'<span class="en" style="display:block;font:600 3.2mm/1.25 Nunito">100+ meeting points around Iceland</span></span></div>')
-    s += '</div>'
+    s += '<div style="margin-top:3mm;display:flex;gap:4mm">'
+    s += fact(t, "pin", "Yfir 100 mótsstaðir um allt land", "100+ meeting points around Iceland")
+    s += fact(t, "users", "Opið öllum", "Open to everyone")
+    s += '</div></div>'
     return s
 
 
 def footer(t, number):
     # the code stays dark on white in both looks: some phones do not read a light code on dark. Pure black,
     # which the print PDF puts on the black plate alone (finish_pdf.py --black-k), so the plates cannot blur it.
-    svg, ver = qr_svg(flyer_url(number), 33, "mm", border=4, dark="#000000")
+    svg, ver = qr_svg(flyer_url(number), 37, "mm", border=4, dark="#000000")
     # the padding keeps the code's square corners inside the card's round ones (at least 3.2 x (1 - 1/sqrt 2) = 0.94 mm)
     qr = (f'<div style="background:#FFFFFF;border-radius:3.2mm;padding:1.2mm;overflow:hidden;box-shadow:0 1.1mm 0 {t["qr_edge"]};flex:none">{svg}</div>')
-    foot = (f'<div class="abs" style="left:{L}mm;right:{L}mm;bottom:10mm;display:flex;align-items:flex-end;gap:6mm">{qr}'
-            f'<div style="padding-bottom:1.4mm;color:{t["footer_text"]}">'
-            f'<p class="d" style="font-size:6.2mm;line-height:1.1">Skannaðu og finndu far</p>'
-            f'<p style="margin-top:0.8mm;font:600 4mm/1.2 Nunito;color:{t["footer_soft"]}">Scan to find a ride</p>'
-            f'<p class="d" style="margin-top:3.6mm;font-size:9.4mm;line-height:1">puffinride.is</p></div></div>')
+    # beside it: what to do, the address, and the stores' badges at the bottom, level with the code's card
+    foot = (f'<div class="abs" style="left:{L}mm;right:{L}mm;bottom:9mm;display:flex;align-items:stretch;gap:6mm">{qr}'
+            f'<div style="display:flex;flex-direction:column;align-items:flex-start;padding-top:0.6mm;color:{t["footer_text"]}">'
+            f'<p class="d" style="font-size:6.4mm;line-height:1.1">Skannaðu og finndu far</p>'
+            f'<p style="margin-top:0.6mm;font:600 4.2mm/1.2 Nunito;color:{t["footer_soft"]}">Scan to find a ride</p>'
+            f'<p class="d" style="margin-top:1.6mm;font-size:11.5mm;line-height:1;white-space:nowrap">puffinride.is</p>'
+            f'<div style="margin-top:auto">{store_badges()}</div></div></div>')
     # the number: small and only a little lighter than the footer, 4 mm inside the trim's bottom right corner
     foot += (f'<p class="abs" style="right:{L}mm;bottom:7mm;font:700 2mm/1 Nunito;letter-spacing:0.06em;color:{t["number"]}">'
              f'{flyer_label(number)}</p>')
@@ -227,7 +265,7 @@ if __name__ == "__main__":
     if not 1 <= first <= last <= 9999:
         sys.exit("numbers run from 1 to 9999")
     if look not in THEMES:
-        sys.exit("the look is light or dark")
+        sys.exit("the look is " + ", ".join(THEMES))
     t = THEMES[look]
     d = os.path.join(build, "flyer")
     os.makedirs(d, exist_ok=True)
