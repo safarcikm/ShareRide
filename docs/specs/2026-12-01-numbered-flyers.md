@@ -17,11 +17,11 @@ traffic?", then "I mean individual flyer", "Yes, I need just one flyer for
 now (with multiple QR) lets say 100pcs".
 
 **Goal:** one A5 flyer, printed in 100 copies, each with a QR code of its
-own and its number printed under it; the website counts the scans of each
+own and its number printed small in a corner; the website counts the scans of each
 number, and the console shows them, with a note of where each flyer is, so
 Martin sees which places bring visitors.
 
-![Flyer number 001](images/numbered-flyers/1-flyer-001.webp)
+![Flyer number 001 in the light and the dark look](images/numbered-flyers/1-flyer-001.webp)
 
 ## 2. User stories
 
@@ -48,18 +48,30 @@ Martin sees which places bring visitors.
 ### 3.2 The flyer
 
 One side of A5 (148 × 210 mm, 3 mm bleed): PuffinRide's logo, "Verum
-samferða" / "Share your ride", a card for passengers ("Vantar þig far?" /
+samferða" / "Share your ride", what PuffinRide is in the words people
+search for ("Samakstur um allt Ísland · Carpooling across Iceland", Martin:
+"nobody knows what PuffinRide is"), a card for passengers ("Vantar þig far?" /
 "Need a ride?") and one for drivers ("Ertu að keyra hvort sem er?" /
 "Driving anyway?"), "Yfir 100 mótsstaðir um allt land" / "100+ meeting
 points around Iceland", the yellow car with two puffins on the road from
-Reykjavík to Akureyri, and in the green footer the QR code, "Nr. 037"
-under it, "Skannaðu og finndu far" / "Scan to find a ride" and
-puffinride.is. Icelandic first, English under it. Nothing about payments
-or fees (Martin's rule for marketing).
+Reykjavík to Akureyri, and in the green footer the QR code, "Skannaðu og
+finndu far" / "Scan to find a ride" and puffinride.is. Icelandic first,
+English under it. Nothing about payments or fees (Martin's rule for
+marketing).
 
-Files in [marketing/numbered-flyer/](../../marketing/numbered-flyer/README.md):
-a 100-page CMYK PDF for a print shop and a 50-page A4 PDF for a home
-printer (two different numbers on each sheet).
+The number is printed only small and pale in the footer's bottom right
+corner ("037", 2 mm high, a little lighter than the footer): Martin asked
+for it to be near invisible. The code is what tells the flyers apart; the
+small number is there for a code that no longer scans.
+
+Two looks, the same words: light (the site's day colours) and dark (its
+night colours, with stars, the northern lights and the moon). The code
+stays dark on a white card in both, since some phones do not read a light
+code on dark.
+
+Files in [marketing/numbered-flyer/](../../marketing/numbered-flyer/README.md),
+for each look: a 100-page CMYK PDF for a print shop and a 50-page A4 PDF
+for a home printer (two different numbers on each sheet).
 
 ### 3.3 The address on the code
 

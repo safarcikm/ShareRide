@@ -1757,9 +1757,10 @@ releases follow [Semantic Versioning](https://semver.org/).
   13.2 covers it. An announcement is kept for when there are real members.
 - Numbered flyers (spec 39): one A5 flyer in Icelandic and English,
   drawn in 100 copies, each with a QR code of its own
-  (`https://puffinride.is/?f=001` to `100`) and its number under it, as a
-  CMYK print PDF with bleed and a two-per-A4 home PDF
-  (`marketing/numbered-flyer/`). The website counts each code's scans by
+  (`https://puffinride.is/?f=001` to `100`) and its number small in a
+  corner, in a light and a dark look, saying it is carpooling
+  ("Samakstur um allt Ísland · Carpooling across Iceland"), as CMYK print
+  PDFs with bleed and two-per-A4 home PDFs (`marketing/numbered-flyer/`). The website counts each code's scans by
   number and day, with nothing about the visitor, and sends the browser
   on to the front page with the flyer's campaign tags; the console's new
   Flyers page shows the scans and the operator's note of where each one
