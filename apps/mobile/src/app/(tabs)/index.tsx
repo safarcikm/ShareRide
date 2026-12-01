@@ -192,7 +192,11 @@ function FrontPage() {
         testID="greeting"
         style={[styles.greeting, !wide && firstName === null && styles.greetingCentred]}
       >
-        <Tag kind="positive" label={t(`home.greeting.${day}`)} />
+        {/* Room to wrap: a long greeting ("Til hamingju með fullveldisdaginn")
+            in text twice as large is wider than a 360-wide phone. */}
+        <View style={styles.greetingRoom}>
+          <Tag kind="positive" label={t(`home.greeting.${day}`)} />
+        </View>
       </View>
     );
   const name =
@@ -697,6 +701,7 @@ const styles = StyleSheet.create({
   intro: { flexShrink: 1, gap: spacing.xs },
   // The greeting's tag keeps its own width, in a row of its own.
   greeting: { flexDirection: "row", justifyContent: "flex-start" },
+  greetingRoom: { flexShrink: 1 },
   greetingCentred: { justifyContent: "center" },
   // On a phone both texts stretch across the screen, centred within it.
   introText: { textAlign: "center" },
