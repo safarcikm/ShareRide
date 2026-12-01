@@ -18,14 +18,21 @@ import { useConsole } from "../../console.tsx";
 type Loaded =
   | { readonly state: "loading" }
   | { readonly state: "failed" }
-  | { readonly state: "ready"; readonly overview: AdminFlyers };
+  | {
+      readonly state: "ready";
+      readonly overview: AdminFlyers;
+      /** Loading it again failed: the list shown is the one from before. */
+      readonly stale: boolean;
+    };
 
 /** What the form starts with: empty, or a row's flyer after its Edit. */
 interface Draft {
   readonly number: string;
   readonly place: string;
-  /** Changes on every Edit, so the form starts again with the row's values. */
+  /** Changes on every Edit and save, so the form starts again with these values. */
   readonly key: number;
+  /** The field to put the cursor in as the form starts: the note after an Edit, the number after a save. */
+  readonly focus: "number" | "place" | null;
 }
 
 /**
@@ -36,12 +43,18 @@ interface Draft {
 export function FlyersPage() {
   const { t, locale, call } = useConsole();
   const [loaded, setLoaded] = useState<Loaded>({ state: "loading" });
-  const [draft, setDraft] = useState<Draft>({ number: "", place: "", key: 0 });
+  const [draft, setDraft] = useState<Draft>({ number: "", place: "", key: 0, focus: null });
   const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const result = await call(adminFlyersRoute, {});
-    setLoaded(result.ok ? { state: "ready", overview: result.data } : { state: "failed" });
+    setLoaded((last) =>
+      result.ok
+        ? { state: "ready", overview: result.data, stale: false }
+        : last.state === "ready"
+          ? { ...last, stale: true }
+          : { state: "failed" },
+    );
   }, [call]);
 
   useEffect(() => {
@@ -85,17 +98,36 @@ export function FlyersPage() {
               {notice}
             </p>
           )}
+          {loaded.stale ? (
+            <div className="stack">
+              <p className="problem type-body" role="alert">
+                {t("admin.flyers.loadFailed")}
+              </p>
+              <button
+                type="button"
+                className="button-secondary type-label"
+                onClick={() => void load()}
+              >
+                {t("admin.retry")}
+              </button>
+            </div>
+          ) : null}
           <PlaceForm
             key={draft.key}
             draft={draft}
-            onSaved={(flyer) => {
+            onSaved={(flyer, formKey) => {
               const number = flyerLabel(flyer.number);
               setNotice(
                 flyer.place === null
                   ? t("admin.flyers.removed", { number })
                   : t("admin.flyers.saved", { number, place: flyer.place }),
               );
-              setDraft((last) => ({ number: "", place: "", key: last.key + 1 }));
+              // A row's Edit pressed while this was saving keeps its own form.
+              setDraft((last) =>
+                last.key === formKey
+                  ? { number: "", place: "", key: last.key + 1, focus: "number" }
+                  : last,
+              );
               void load();
             }}
           />
@@ -111,6 +143,7 @@ export function FlyersPage() {
                   number: flyerLabel(flyer.number),
                   place: flyer.place ?? "",
                   key: last.key + 1,
+                  focus: "place",
                 }));
               }}
             />
@@ -132,7 +165,7 @@ function FlyerTable({
   const caption = useId();
   return (
     <div className="table-scroll">
-      <table className="changes type-small" aria-labelledby={caption}>
+      <table className="changes flyers type-small" aria-labelledby={caption}>
         <caption id={caption} className="type-label">
           {t("admin.flyers.tableCaption")}
         </caption>
@@ -188,7 +221,7 @@ function PlaceForm({
   onSaved,
 }: {
   readonly draft: Draft;
-  readonly onSaved: (flyer: AdminFlyer) => void;
+  readonly onSaved: (flyer: AdminFlyer, formKey: number) => void;
 }) {
   const { t, call } = useConsole();
   const [number, setNumber] = useState(draft.number);
@@ -207,10 +240,11 @@ function PlaceForm({
     placeError: useId(),
   };
 
-  // After a row's Edit, the note is what is changed next.
+  // After a row's Edit, the note is what is changed next; after a save, the next flyer.
   useEffect(() => {
-    if (draft.number !== "") placeInput.current?.focus();
-  }, [draft.number]);
+    if (draft.focus === "place") placeInput.current?.focus();
+    else if (draft.focus === "number") numberInput.current?.focus();
+  }, [draft.focus]);
 
   const flyer = flyerNumberOf(number.trim());
   const note = flyerPlaceOf(place);
@@ -236,7 +270,7 @@ function PlaceForm({
       setFailed(true);
       return;
     }
-    onSaved(result.data);
+    onSaved(result.data, draft.key);
   }
 
   return (

@@ -695,6 +695,12 @@ legend + * {
   border-radius: var(--radius-card);
 }
 
+/* Flyers (spec 39): a row's Edit button sits on the line of its text. */
+.flyers th,
+.flyers td {
+  vertical-align: middle;
+}
+
 /* The weekly figures: a wide table that scrolls sideways on its own, and
    bars per week drawn in the page (spec 10, screen 4). */
 .table-scroll {

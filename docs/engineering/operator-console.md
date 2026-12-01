@@ -932,7 +932,9 @@ Spec 39, 3.3 to 3.5. Each printed flyer's QR code holds
 
 - The web app (`web-app.ts`) answers `/` with `f`: a GET with a number
   from 1 to 9999 counts one scan (`modules/flyers/scans.ts`, written apart
-  from the answer, so a failing database never stops the visitor), then
+  from the answer, so a failing database never stops the visitor; one
+  write at a time, with the scans that come meanwhile added up for the
+  next, so a flood holds at most one database connection), then
   every request is sent (302, `no-store`, `noindex`) to the front page
   with the same query, without `f`, and with the flyer's campaign tags
   (`utm_content=037`). Keep this as it is: printed flyers depend on it.

@@ -96,6 +96,12 @@ describe("the Flyers page", () => {
     fireEvent.change(form.getByLabelText("Where it is"), { target: { value: " Kjarval, Hella " } });
     fireEvent.click(form.getByRole("button", { name: "Save the note" }));
     expect(await screen.findByText("Flyer 005: Kjarval, Hella.")).toBeTruthy();
+    // The form is empty again, ready for the next flyer.
+    const again = within(screen.getByRole("form", { name: "Where a flyer is" }));
+    const number = again.getByLabelText<HTMLInputElement>("Flyer number");
+    expect(number.value).toBe("");
+    expect(again.getByLabelText<HTMLInputElement>("Where it is").value).toBe("");
+    expect(document.activeElement).toBe(number);
     expect(api.called(adminSetFlyerPlaceRoute).at(-1)?.input).toMatchObject({
       params: { number: "5" },
       body: { place: "Kjarval, Hella" },
@@ -130,6 +136,18 @@ describe("the Flyers page", () => {
     fireEvent.click(form.getByRole("button", { name: "Save the note" }));
     expect(form.getByText("Use at most 80 characters.")).toBeTruthy();
     expect(api.called(adminSetFlyerPlaceRoute)).toHaveLength(0);
+  });
+
+  it("keeps the list it has when loading it again fails", async () => {
+    const { api } = start();
+    const form = within(await screen.findByRole("form", { name: "Where a flyer is" }));
+    api.on(adminFlyersRoute, { status: 500, error: { code: "internal_error" } });
+    fireEvent.change(form.getByLabelText("Flyer number"), { target: { value: "2" } });
+    fireEvent.change(form.getByLabelText("Where it is"), { target: { value: "Selfoss" } });
+    fireEvent.click(form.getByRole("button", { name: "Save the note" }));
+    expect(await screen.findByText("The flyers could not be loaded.")).toBeTruthy();
+    expect(screen.getByText("Flyer 002: Selfoss.")).toBeTruthy();
+    expect((await table()).getByText("Bónus Hella, notice board")).toBeTruthy();
   });
 
   it("says when the note was not saved", async () => {

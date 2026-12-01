@@ -57,9 +57,12 @@ export function createFlyerService(dependencies: {
 
   type Executor = Pick<Database, "execute">;
 
-  /** Every flyer with scans or a note, or the one asked for. */
-  const read = async (executor: Executor, only?: number): Promise<FlyerView[]> => {
-    const recentFrom = flyerRecentFrom(clock());
+  /** Every flyer with scans or a note, or the one asked for; "recent" from that day on. */
+  const read = async (
+    executor: Executor,
+    recentFrom: string,
+    only?: number,
+  ): Promise<FlyerView[]> => {
     const result = await executor.execute<Row>(sql`
       with counts as (
         select ${flyerScans.number} as number,
@@ -90,13 +93,15 @@ export function createFlyerService(dependencies: {
 
   return {
     async overview() {
-      const shown = await read(db);
+      // One reading of the clock, so the totals and the day they start on agree.
+      const recentFrom = flyerRecentFrom(clock());
+      const shown = await read(db, recentFrom);
       const sum = (pick: (flyer: FlyerView) => number) =>
         shown.reduce((total, flyer) => total + pick(flyer), 0);
       return {
         scans: sum((flyer) => flyer.scans),
         recentScans: sum((flyer) => flyer.recentScans),
-        recentFrom: flyerRecentFrom(clock()),
+        recentFrom,
         flyers: shown,
       };
     },
@@ -105,11 +110,12 @@ export function createFlyerService(dependencies: {
       const place = flyerPlaceOf(text);
       if (!place.ok) return err(place.error);
       return db.transaction(async (tx) => {
+        // A flyer with no note has no row to lock: two first notes wait for each other here.
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtext('flyers'), ${number}::int)`);
         const [before] = await tx
           .select({ place: flyers.place })
           .from(flyers)
-          .where(eq(flyers.number, number))
-          .for("update");
+          .where(eq(flyers.number, number));
         const old = before?.place ?? null;
         if (old !== place.value) {
           if (place.value === null) {
@@ -129,7 +135,7 @@ export function createFlyerService(dependencies: {
             after: { place: place.value },
           });
         }
-        const [view] = await read(tx, number);
+        const [view] = await read(tx, flyerRecentFrom(clock()), number);
         return ok(view ?? { number, place: null, scans: 0, recentScans: 0, lastScanOn: null });
       });
     },

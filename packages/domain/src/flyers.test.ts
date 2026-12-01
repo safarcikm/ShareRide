@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   flyerCampaignTags,
   flyerLabel,
+  flyerLandingQuery,
   flyerNumberOf,
   flyerPlaceOf,
   flyerRecentFrom,
@@ -52,6 +53,48 @@ describe("flyerCampaignTags", () => {
       utm_campaign: "flyers",
       utm_content: "037",
     });
+  });
+});
+
+describe("flyerLandingQuery", () => {
+  const tags = [
+    ["utm_source", "flyer"],
+    ["utm_medium", "qr"],
+    ["utm_campaign", "flyers"],
+    ["utm_content", "037"],
+  ];
+
+  it("drops the number, keeps the other values and adds the flyer's tags", () => {
+    expect(
+      flyerLandingQuery(37, [
+        ["f", "037"],
+        ["lang", "en"],
+      ]),
+    ).toEqual([["lang", "en"], ...tags]);
+  });
+
+  it("replaces campaign tags the address had already", () => {
+    expect(
+      flyerLandingQuery(37, [
+        ["utm_source", "elsewhere"],
+        ["f", "37"],
+        ["utm_term", "x"],
+      ]),
+    ).toEqual(tags);
+  });
+
+  it("only drops f when it was not a flyer's number", () => {
+    expect(
+      flyerLandingQuery(null, [
+        ["f", "abc"],
+        ["lang", "is"],
+        ["utm_source", "x"],
+      ]),
+    ).toEqual([
+      ["lang", "is"],
+      ["utm_source", "x"],
+    ]);
+    expect(flyerLandingQuery(null, [["f", ""]])).toEqual([]);
   });
 });
 

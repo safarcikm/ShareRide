@@ -52,6 +52,23 @@ export function flyerCampaignTags(number: number): Readonly<Record<string, strin
   };
 }
 
+/** A query as name and value pairs, in order. */
+export type QueryPairs = readonly (readonly [string, string])[];
+
+/**
+ * The query a flyer's address sends the browser on with (spec 39, 3.3;
+ * R39.2): the same values without the number, and, when it was a flyer's
+ * number, the flyer's campaign tags in place of any it had.
+ */
+export function flyerLandingQuery(number: number | null, query: QueryPairs): [string, string][] {
+  const replaced = new Set<string>([flyerQueryName]);
+  if (number !== null) for (const name of campaignTagNames) replaced.add(name);
+  const kept = query
+    .filter(([name]) => !replaced.has(name))
+    .map(([name, value]): [string, string] => [name, value]);
+  return number === null ? kept : [...kept, ...Object.entries(flyerCampaignTags(number))];
+}
+
 export interface FlyerPlaceProblem {
   readonly code: "place_too_long";
 }

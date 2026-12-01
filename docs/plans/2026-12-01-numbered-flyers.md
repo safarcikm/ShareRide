@@ -30,8 +30,8 @@ note of where each flyer is.
 
 **Files:** `packages/domain/src/flyers.ts` (new) and its test.
 
-- [x] `flyerNumberOf`, `flyerLabel`, `flyerCampaignTags`, `flyerPlaceOf`,
-  `flyerRecentFrom`.
+- [x] `flyerNumberOf`, `flyerLabel`, `flyerCampaignTags`,
+  `flyerLandingQuery`, `flyerPlaceOf`, `flyerRecentFrom`.
 
 ## Task 3: the tables
 
@@ -47,7 +47,8 @@ note of where each flyer is.
 `app.ts` and their tests.
 
 - [x] `/` with `f`: count a GET with a number, then redirect with the
-  campaign tags; never fail the visitor.
+  campaign tags; never fail the visitor. One write at a time, scans that
+  come meanwhile added up for the next (code review).
 
 ## Task 5: the console
 

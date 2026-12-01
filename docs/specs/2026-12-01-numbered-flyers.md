@@ -81,7 +81,9 @@ When the website is asked for `/` with `f`:
 - A HEAD is redirected but not counted. The redirect is never cached
   (`no-store`) and is not indexed.
 - The count is written apart from the answer: a database that fails
-  loses the scan, never the visitor's page.
+  loses the scan, never the visitor's page. Scans that come while a write
+  runs are added up and go in the next one, so a flood of requests holds
+  at most one database connection.
 
 ### 3.4 What is counted
 

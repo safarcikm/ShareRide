@@ -339,6 +339,18 @@ describe("numbered flyers (spec 39)", () => {
     expect(counted).toEqual([37]);
   });
 
+  it("keeps the redirect out of search engines on a site they may index", async () => {
+    const indexed = setup(dir, [], {
+      searchEngines: { indexable: true, siteOrigin: "https://puffinride.is" },
+      flyerScans: { record: () => undefined },
+    });
+    // The front page itself may be indexed there; the flyer's address may not.
+    expect((await indexed.request("/")).headers.get("x-robots-tag")).toBeNull();
+    const response = await indexed.request("/?f=037");
+    expect(response.status).toBe(302);
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+  });
+
   it("keeps the other values of the address, and replaces campaign tags it had", async () => {
     counted.length = 0;
     const response = await app.request("/?lang=en&f=2&utm_source=elsewhere");

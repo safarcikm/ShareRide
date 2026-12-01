@@ -1,6 +1,7 @@
 import { adminFlyersRoute, adminSetFlyerPlaceRoute, type AdminFlyers } from "@shareride/contracts";
 import { schema } from "@shareride/db";
 import { and, eq } from "drizzle-orm";
+import { Writable } from "node:stream";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createLogger } from "../../logger.ts";
 import { startTestApi, type TestApi } from "../../testing.ts";
@@ -72,14 +73,62 @@ describe("counting a flyer's scans", () => {
     expect(rows.map((row) => row.day).sort()).toEqual(["2026-11-13", "2026-11-14"]);
   });
 
-  it("loses a scan the database refuses, without failing (R39.4)", async () => {
+  it("gathers scans that come while a write runs into the next write", async () => {
     const scans = scansOf();
-    // A number the table does not take.
-    expect(() => {
-      scans.record(0);
-    }).not.toThrow();
+    for (let i = 0; i < 250; i += 1) scans.record(i % 2 === 0 ? 37 : 38);
     await scans.idle?.();
-    expect(await api.connection.db.select().from(flyerScans)).toEqual([]);
+    const rows = await api.connection.db.select().from(flyerScans);
+    expect(rows).toHaveLength(2);
+    expect(rows).toContainEqual({ number: 37, day: "2026-11-13", scans: 125 });
+    expect(rows).toContainEqual({ number: 38, day: "2026-11-13", scans: 125 });
+  });
+
+  it("ignores a number outside 1 to 9999", async () => {
+    const scans = scansOf();
+    for (const number of [0, 10000, 1.5, Number.NaN]) {
+      expect(() => {
+        scans.record(number);
+      }).not.toThrow();
+    }
+    scans.record(9);
+    await scans.idle?.();
+    expect(await api.connection.db.select().from(flyerScans)).toEqual([
+      { number: 9, day: "2026-11-13", scans: 1 },
+    ]);
+  });
+
+  it("logs and loses a write the database refuses, and counts the next ones (R39.4)", async () => {
+    const lines: string[] = [];
+    const logger = createLogger({
+      level: "warn",
+      destination: new Writable({
+        write: (chunk: Buffer, _encoding, callback) => {
+          lines.push(chunk.toString());
+          callback();
+        },
+      }),
+    });
+    let refuse = true;
+    const db = new Proxy(api.connection.db, {
+      get(target, name, receiver) {
+        if (name === "insert" && refuse) {
+          refuse = false;
+          return () => {
+            throw new Error("the database is down");
+          };
+        }
+        return Reflect.get(target, name, receiver) as unknown;
+      },
+    });
+    const scans = createFlyerScans({ db, clock: () => api.now(), logger });
+    scans.record(3);
+    await scans.idle?.();
+    scans.record(3);
+    await scans.idle?.();
+    expect(lines.join("")).toContain("a flyer's scan could not be counted");
+    expect(await api.connection.db.select().from(flyerScans)).toEqual([
+      { number: 3, day: "2026-11-13", scans: 1 },
+    ]);
   });
 });
 
@@ -96,6 +145,7 @@ describe("the console's Flyers page", () => {
 
   it("lists each flyer's scans in all and in the last 7 days, the most scanned first", async () => {
     const now = api.now();
+    await api.connection.db.insert(flyers).values({ number: 1, place: "Kjarval, Hella" });
     await api.connection.db.insert(flyerScans).values([
       { number: 37, day: "2026-11-01", scans: 4 },
       { number: 37, day: "2026-11-12", scans: 1 },
@@ -113,6 +163,7 @@ describe("the console's Flyers page", () => {
         { number: 2, place: null, scans: 5, recentScans: 5, lastScanOn: "2026-11-13" },
         { number: 37, place: null, scans: 5, recentScans: 1, lastScanOn: "2026-11-12" },
         { number: 90, place: null, scans: 5, recentScans: 5, lastScanOn: "2026-11-10" },
+        { number: 1, place: "Kjarval, Hella", scans: 0, recentScans: 0, lastScanOn: null },
       ],
     });
   });
