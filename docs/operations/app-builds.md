@@ -202,6 +202,12 @@ up by themselves.
   ([The first Android build](#the-first-android-build)). Expo also gives
   each build a new version code, so a later build never clashes with one
   uploaded by hand.
+- **"Homebrew's files could not be checked inside the macOS sandbox"**
+  in the iPhone journeys: Homebrew (7.0.14 on) checks its sandbox before
+  installing PostgreSQL and allows that check 10 seconds, which the Mac
+  can miss while it builds the app. The journeys then install it once
+  more after the build, with a warning in the log; only a second failure
+  turns the run red.
 - **The upload failed but the build finished:** from the PC,
   `npx eas-cli@27.11.0 submit --platform ios --profile production --latest`
   (or `android`).

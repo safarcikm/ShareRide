@@ -228,15 +228,23 @@ jobs:
           echo "SIM_UDID=$udid" >> "$GITHUB_ENV"
       # macOS runners have no containers: PostgreSQL 18 and PostGIS from
       # Homebrew, installed while the app builds (it takes some minutes).
+      # Each step is skipped when already done, so the script can run again.
       - name: PostgreSQL 18 with PostGIS, while the app builds
         run: |
           cat > "$RUNNER_TEMP/pg-setup.sh" <<'EOF'
           set -euo pipefail
           brew install --quiet postgresql@18 postgis
           pg="$(brew --prefix postgresql@18)/bin"
-          "$pg/initdb" --pgdata "$RUNNER_TEMP/pg" --username shareride --auth trust
-          "$pg/pg_ctl" --pgdata "$RUNNER_TEMP/pg" --log "$RUNNER_TEMP/pg.log" --wait start
-          "$pg/createdb" --username shareride shareride_test
+          if [ ! -f "$RUNNER_TEMP/pg/PG_VERSION" ]; then
+            "$pg/initdb" --pgdata "$RUNNER_TEMP/pg" --username shareride --auth trust
+          fi
+          if ! "$pg/pg_ctl" --pgdata "$RUNNER_TEMP/pg" status > /dev/null; then
+            "$pg/pg_ctl" --pgdata "$RUNNER_TEMP/pg" --log "$RUNNER_TEMP/pg.log" --wait start
+          fi
+          if ! "$pg/psql" --username shareride --dbname postgres --tuples-only --command \
+            "select 1 from pg_database where datname = 'shareride_test'" | grep -q 1; then
+            "$pg/createdb" --username shareride shareride_test
+          fi
           EOF
           nohup bash -c 'if bash "$RUNNER_TEMP/pg-setup.sh"; then touch "$RUNNER_TEMP/pg-ready"; else touch "$RUNNER_TEMP/pg-failed"; fi' \
             > "$RUNNER_TEMP/pg-setup.log" 2>&1 &
@@ -267,6 +275,16 @@ jobs:
             if [ -f "$RUNNER_TEMP/pg-ready" ] || [ -f "$RUNNER_TEMP/pg-failed" ]; then break; fi
             sleep 5
           done
+          # Homebrew (7.0.14 on) first checks its sandbox, and gives that check
+          # 10 seconds, which a runner busy building the app can miss ("could
+          # not be checked inside the macOS sandbox"). Once more, now it is not.
+          if [ -f "$RUNNER_TEMP/pg-failed" ]; then
+            cat "$RUNNER_TEMP/pg-setup.log"
+            echo "::warning::The database setup failed while the app built; trying again."
+            if bash "$RUNNER_TEMP/pg-setup.sh" >> "$RUNNER_TEMP/pg-setup.log" 2>&1; then
+              touch "$RUNNER_TEMP/pg-ready"
+            fi
+          fi
           if [ ! -f "$RUNNER_TEMP/pg-ready" ]; then
             cat "$RUNNER_TEMP/pg-setup.log"
             exit 1
