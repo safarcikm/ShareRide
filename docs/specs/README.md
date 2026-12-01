@@ -63,3 +63,4 @@ Specs follow the order in [features](../product/features.md#spec-order).
 | 36 | [The front page's banner through the year](2026-11-28-seasonal-banner.md) | The front page | Accepted (2026-11-28) |
 | 37 | [Sign in with Apple in the store apps, and ending it with the account](2026-11-28-sign-in-with-apple-in-the-stores.md) | A1, A4, the phone apps | Proposed (2026-11-28) |
 | 38 | [New rides on PuffinRide's Facebook Page and Instagram](2026-11-29-new-rides-on-our-facebook-and-instagram.md) | C1, C5, H4 | Approved (2026-11-29) |
+| 39 | [Numbered flyers, and which ones bring visitors](2026-12-01-numbered-flyers.md) | J3, H5, the website | Proposed (2026-12-01) |

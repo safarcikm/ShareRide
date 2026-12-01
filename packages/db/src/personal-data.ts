@@ -470,6 +470,12 @@ export const personalData: Readonly<Record<string, TablePrivacy>> = {
     otherIds: ["fromId", "toId"],
   },
   corridors: notAboutAPerson("the operator's corridors: names and places (spec 10, 3.4.1)"),
+  flyer_scans: notAboutAPerson(
+    "how often each numbered flyer's code was opened, by day: no person, time of day, address or browser (spec 39, 3.4; R39.3)",
+  ),
+  flyers: notAboutAPerson(
+    "the operator's notes of where each numbered flyer is: places, never people (spec 39, 3.5)",
+  ),
   weekly_metrics: notAboutAPerson(
     "weekly counts and sums per corridor, about nobody in particular (spec 10, 3.4.2 and section 7)",
   ),

@@ -695,6 +695,21 @@ legend + * {
   border-radius: var(--radius-card);
 }
 
+/* Flyers (spec 39): a row's Edit button sits on the line of its text. On a
+   phone, where flyers are put up (3.6), numbers, dates and Edit stay whole
+   and only the place wraps; the table scrolls sideways in its box. */
+.flyers th,
+.flyers td {
+  vertical-align: middle;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.flyers td:nth-child(2) {
+  white-space: normal;
+  min-width: calc(var(--space-xl) * 4);
+}
+
 /* The weekly figures: a wide table that scrolls sideways on its own, and
    bars per week drawn in the page (spec 10, screen 4). */
 .table-scroll {

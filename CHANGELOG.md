@@ -1755,6 +1755,18 @@ releases follow [Semantic Versioning](https://semver.org/).
   turned off in Share this ride; Meta Platforms Ireland is a controller of
   its own, with the Page Insights joint controllership; and the licence in
   13.2 covers it. An announcement is kept for when there are real members.
+- Numbered flyers (spec 39): one A5 flyer in Icelandic and English,
+  drawn in 100 copies, each with a QR code of its own
+  (`https://puffinride.is/?f=001` to `100`) and its number small in a
+  corner, in a light and a dark look, saying it is carpooling
+  ("Samakstur um allt Ísland · Carpooling across Iceland"), as CMYK print
+  PDFs with bleed and two-per-A4 home PDFs (`marketing/numbered-flyer/`). The website counts each code's scans by
+  number and day, with nothing about the visitor, and sends the browser
+  on to the front page with the flyer's campaign tags; the console's new
+  Flyers page shows the scans and the operator's note of where each one
+  is. To note a place, the operator starts "placing flyers" on that page
+  on their phone and scans each flyer as it goes up: its note opens in
+  the console, and the operator's own scan is not counted.
 
 ### Fixed
 

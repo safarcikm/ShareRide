@@ -924,6 +924,43 @@ Spec 10 (3.4), built in milestone 11 (PR 9).
   criteria, a corridor and week picker, bars per week for one figure in
   the page's own SVG, the table of every figure, and Download CSV.
 
+## Flyers
+
+Spec 39, 3.3 to 3.6. Each printed flyer's QR code holds
+`https://puffinride.is/?f=037`; the rules are in
+`packages/domain/src/flyers.ts`.
+
+- The web app (`web-app.ts`) answers `/` with `f`: a GET with a number
+  from 1 to 9999 counts one scan (`modules/flyers/scans.ts`, written apart
+  from the answer, so a failing database never stops the visitor; one
+  write at a time, with the scans that come meanwhile added up for the
+  next, so a flood holds at most one database connection), then
+  every request is sent (302, `no-store`, `noindex`) to the front page
+  with the same query, without `f`, and with the flyer's campaign tags
+  (`utm_content=037`). Keep this as it is: printed flyers depend on it.
+- `flyer_scans` holds one row per number and day in Iceland, nothing
+  else; `flyers` holds the operator's note of where each one is.
+- `GET /admin/v1/flyers` gives the scans in all and in the last 7 days,
+  and each flyer scanned or noted, the most scanned first.
+  `PUT /admin/v1/flyers/{number}` with `{ place }` keeps the note, or
+  removes it when empty. Audit entries `flyer.place_set` and
+  `flyer.place_removed`.
+- The Flyers page (`apps/admin/src/pages/flyers/`) shows the totals, a
+  form for the note and the table; a row's Edit fills the form.
+- Putting flyers up (3.6): **Start placing flyers** on the Flyers page
+  sets the cookie `sr_placing_flyers=1` in that browser (`placing.ts`;
+  `Path=/`, 12 hours, `SameSite=Lax`, `Secure` on https). The web app
+  then sends a flyer's address to `/admin/flyers?number=037` and counts
+  nothing (R39.6), and the page fills the form with that flyer and its
+  note so far, then drops `number` from the address. The cookie holds
+  nothing else and gives no access: the console still needs its sign-in.
+  Start it on the phone, in the browser its camera opens links in. It
+  works while the console is on the website's own host; moving the
+  console to a host of its own (ADR 0028) needs the change in spec 39,
+  3.6, first.
+- More flyers: `sh marketing/numbered-flyer/src/build.sh` with the first
+  and last number; nothing changes on the server.
+
 ## Announcements
 
 Spec 10 (3.5; R10.7), built in milestone 11 (PR 10).

@@ -1,7 +1,7 @@
 // Google's tag (gtag.js), loaded from the app's own code once the visitor
 // accepts (spec 23, 3.3; ADR 0045): no inline script, so the page's policy
 // allows only Google's file, and only on a site that has a measurement ID.
-import { googleCookieExpirySeconds } from "@shareride/domain";
+import { campaignTagNames, googleCookieExpirySeconds } from "@shareride/domain";
 
 /**
  * What Google's tag needs from the page. The browser's is `host.web.ts`;
@@ -50,7 +50,6 @@ export function referrerOrigin(referrer: string, ownOrigin: string): string | nu
   }
 }
 
-const campaignKeys = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
 const campaignValue = /^[A-Za-z0-9._-]{1,100}$/;
 
 /**
@@ -63,7 +62,7 @@ const campaignValue = /^[A-Za-z0-9._-]{1,100}$/;
 export function campaignTags(search: string): string {
   const query = new URLSearchParams(search);
   const kept = new URLSearchParams();
-  for (const key of campaignKeys) {
+  for (const key of campaignTagNames) {
     const value = query.get(key);
     if (value !== null && campaignValue.test(value)) kept.set(key, value);
   }
