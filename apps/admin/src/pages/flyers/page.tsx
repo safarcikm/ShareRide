@@ -1,0 +1,316 @@
+import {
+  adminFlyersRoute,
+  adminSetFlyerPlaceRoute,
+  type AdminFlyer,
+  type AdminFlyers,
+} from "@shareride/contracts";
+import {
+  flyerLabel,
+  flyerNumberOf,
+  flyerNumbers,
+  flyerPlaceMaxLength,
+  flyerPlaceOf,
+} from "@shareride/domain";
+import { formatCount, formatDate } from "@shareride/i18n";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useConsole } from "../../console.tsx";
+
+type Loaded =
+  | { readonly state: "loading" }
+  | { readonly state: "failed" }
+  | { readonly state: "ready"; readonly overview: AdminFlyers };
+
+/** What the form starts with: empty, or a row's flyer after its Edit. */
+interface Draft {
+  readonly number: string;
+  readonly place: string;
+  /** Changes on every Edit, so the form starts again with the row's values. */
+  readonly key: number;
+}
+
+/**
+ * Flyers (spec 39, 3.5): how often each numbered flyer's code was opened,
+ * in all and in the last 7 days, the most scanned first, and a form for the
+ * note of where each one is. A row's Edit fills the form.
+ */
+export function FlyersPage() {
+  const { t, locale, call } = useConsole();
+  const [loaded, setLoaded] = useState<Loaded>({ state: "loading" });
+  const [draft, setDraft] = useState<Draft>({ number: "", place: "", key: 0 });
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const result = await call(adminFlyersRoute, {});
+    setLoaded(result.ok ? { state: "ready", overview: result.data } : { state: "failed" });
+  }, [call]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  return (
+    <section className="stack">
+      <h1 className="type-title">{t("admin.flyers.title")}</h1>
+      <p className="type-body muted">{t("admin.flyers.intro")}</p>
+      {loaded.state === "loading" ? (
+        <p className="type-body" role="status">
+          {t("common.loading")}
+        </p>
+      ) : loaded.state === "failed" ? (
+        <div className="stack">
+          <p className="problem type-body" role="alert">
+            {t("admin.flyers.loadFailed")}
+          </p>
+          <button
+            type="button"
+            className="button-secondary type-label"
+            onClick={() => {
+              setLoaded({ state: "loading" });
+              void load();
+            }}
+          >
+            {t("admin.retry")}
+          </button>
+        </div>
+      ) : (
+        <>
+          <p className="notice type-body">
+            {t("admin.flyers.totals", {
+              scans: formatCount(loaded.overview.scans, locale),
+              recent: formatCount(loaded.overview.recentScans, locale),
+            })}
+          </p>
+          {notice === null ? null : (
+            <p className="notice type-body" role="status">
+              {notice}
+            </p>
+          )}
+          <PlaceForm
+            key={draft.key}
+            draft={draft}
+            onSaved={(flyer) => {
+              const number = flyerLabel(flyer.number);
+              setNotice(
+                flyer.place === null
+                  ? t("admin.flyers.removed", { number })
+                  : t("admin.flyers.saved", { number, place: flyer.place }),
+              );
+              setDraft((last) => ({ number: "", place: "", key: last.key + 1 }));
+              void load();
+            }}
+          />
+          <h2 className="type-heading">{t("admin.flyers.listTitle")}</h2>
+          {loaded.overview.flyers.length === 0 ? (
+            <p className="type-body muted">{t("admin.flyers.none")}</p>
+          ) : (
+            <FlyerTable
+              flyers={loaded.overview.flyers}
+              onEdit={(flyer) => {
+                setNotice(null);
+                setDraft((last) => ({
+                  number: flyerLabel(flyer.number),
+                  place: flyer.place ?? "",
+                  key: last.key + 1,
+                }));
+              }}
+            />
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+function FlyerTable({
+  flyers,
+  onEdit,
+}: {
+  readonly flyers: readonly AdminFlyer[];
+  readonly onEdit: (flyer: AdminFlyer) => void;
+}) {
+  const { t, locale } = useConsole();
+  const caption = useId();
+  return (
+    <div className="table-scroll">
+      <table className="changes type-small" aria-labelledby={caption}>
+        <caption id={caption} className="type-label">
+          {t("admin.flyers.tableCaption")}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">{t("admin.flyers.numberColumn")}</th>
+            <th scope="col">{t("admin.flyers.placeColumn")}</th>
+            <th scope="col">{t("admin.flyers.scansColumn")}</th>
+            <th scope="col">{t("admin.flyers.recentColumn")}</th>
+            <th scope="col">{t("admin.flyers.lastColumn")}</th>
+            <td />
+          </tr>
+        </thead>
+        <tbody>
+          {flyers.map((flyer) => {
+            const number = flyerLabel(flyer.number);
+            return (
+              <tr key={flyer.number}>
+                <th scope="row">{number}</th>
+                <td className={flyer.place === null ? "muted" : undefined}>
+                  {flyer.place ?? t("admin.flyers.noPlace")}
+                </td>
+                <td>{formatCount(flyer.scans, locale)}</td>
+                <td>{formatCount(flyer.recentScans, locale)}</td>
+                <td>
+                  {flyer.lastScanOn === null
+                    ? t("admin.flyers.never")
+                    : formatDate(flyer.lastScanOn, locale)}
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    className="button-quiet type-label"
+                    aria-label={t("admin.flyers.editNumbered", { number })}
+                    onClick={() => {
+                      onEdit(flyer);
+                    }}
+                  >
+                    {t("admin.flyers.edit")}
+                  </button>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function PlaceForm({
+  draft,
+  onSaved,
+}: {
+  readonly draft: Draft;
+  readonly onSaved: (flyer: AdminFlyer) => void;
+}) {
+  const { t, call } = useConsole();
+  const [number, setNumber] = useState(draft.number);
+  const [place, setPlace] = useState(draft.place);
+  const [checked, setChecked] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const numberInput = useRef<HTMLInputElement>(null);
+  const placeInput = useRef<HTMLInputElement>(null);
+  const ids = {
+    title: useId(),
+    intro: useId(),
+    number: useId(),
+    numberError: useId(),
+    place: useId(),
+    placeError: useId(),
+  };
+
+  // After a row's Edit, the note is what is changed next.
+  useEffect(() => {
+    if (draft.number !== "") placeInput.current?.focus();
+  }, [draft.number]);
+
+  const flyer = flyerNumberOf(number.trim());
+  const note = flyerPlaceOf(place);
+
+  async function save() {
+    setChecked(true);
+    setFailed(false);
+    if (flyer === null) {
+      numberInput.current?.focus();
+      return;
+    }
+    if (!note.ok) {
+      placeInput.current?.focus();
+      return;
+    }
+    setSaving(true);
+    const result = await call(adminSetFlyerPlaceRoute, {
+      params: { number: String(flyer) },
+      body: { place: note.value ?? "" },
+    });
+    setSaving(false);
+    if (!result.ok) {
+      setFailed(true);
+      return;
+    }
+    onSaved(result.data);
+  }
+
+  return (
+    <form
+      className="card stack"
+      noValidate
+      aria-labelledby={ids.title}
+      aria-describedby={ids.intro}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void save();
+      }}
+    >
+      <h2 id={ids.title} className="type-heading">
+        {t("admin.flyers.formTitle")}
+      </h2>
+      <p id={ids.intro} className="type-body muted">
+        {t("admin.flyers.formIntro")}
+      </p>
+      <div className="field">
+        <label htmlFor={ids.number} className="type-label">
+          {t("admin.flyers.number")}
+        </label>
+        <input
+          ref={numberInput}
+          id={ids.number}
+          className="input type-body"
+          inputMode="numeric"
+          autoComplete="off"
+          value={number}
+          aria-invalid={checked && flyer === null}
+          aria-describedby={checked && flyer === null ? ids.numberError : undefined}
+          onChange={(event) => {
+            setNumber(event.target.value);
+          }}
+        />
+        {checked && flyer === null ? (
+          <p id={ids.numberError} className="field-error type-small">
+            {t("admin.flyers.numberWrong", { min: flyerNumbers.min, max: flyerNumbers.max })}
+          </p>
+        ) : null}
+      </div>
+      <div className="field">
+        <label htmlFor={ids.place} className="type-label">
+          {t("admin.flyers.place")}
+        </label>
+        <input
+          ref={placeInput}
+          id={ids.place}
+          className="input type-body"
+          autoComplete="off"
+          value={place}
+          aria-invalid={checked && !note.ok}
+          aria-describedby={checked && !note.ok ? ids.placeError : undefined}
+          onChange={(event) => {
+            setPlace(event.target.value);
+          }}
+        />
+        {checked && !note.ok ? (
+          <p id={ids.placeError} className="field-error type-small">
+            {t("admin.flyers.placeTooLong", { max: flyerPlaceMaxLength })}
+          </p>
+        ) : null}
+      </div>
+      {failed ? (
+        <p className="problem type-body" role="alert">
+          {t("admin.flyers.saveFailed")}
+        </p>
+      ) : null}
+      <div className="actions">
+        <button type="submit" className="button-primary type-button" disabled={saving}>
+          {t("admin.flyers.save")}
+        </button>
+      </div>
+    </form>
+  );
+}

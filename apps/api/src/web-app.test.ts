@@ -322,6 +322,72 @@ describe("the phone apps on the website (spec 35)", () => {
   });
 });
 
+describe("numbered flyers (spec 39)", () => {
+  const dir = exportedWebApp();
+  const counted: number[] = [];
+  const app = setup(dir, [], { flyerScans: { record: (number) => counted.push(number) } });
+
+  it("counts a flyer's scan and sends the browser on to the front page with its tags (R39.2)", async () => {
+    counted.length = 0;
+    const response = await app.request("/?f=037");
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe(
+      "/?utm_source=flyer&utm_medium=qr&utm_campaign=flyers&utm_content=037",
+    );
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect(counted).toEqual([37]);
+  });
+
+  it("keeps the other values of the address, and replaces campaign tags it had", async () => {
+    counted.length = 0;
+    const response = await app.request("/?lang=en&f=2&utm_source=elsewhere");
+    expect(response.headers.get("location")).toBe(
+      "/?lang=en&utm_source=flyer&utm_medium=qr&utm_campaign=flyers&utm_content=002",
+    );
+    expect(counted).toEqual([2]);
+  });
+
+  it("counts nothing for a value that is not a flyer's number, and drops it", async () => {
+    counted.length = 0;
+    for (const value of ["", "0", "10000", "abc", "1.5"]) {
+      const response = await app.request(`/?f=${value}&lang=is`);
+      expect(response.status).toBe(302);
+      expect(response.headers.get("location")).toBe("/?lang=is");
+    }
+    expect((await app.request("/?f=abc")).headers.get("location")).toBe("/");
+    expect(counted).toEqual([]);
+  });
+
+  it("redirects a HEAD without counting it", async () => {
+    counted.length = 0;
+    const response = await app.request("/?f=037", { method: "HEAD" });
+    expect(response.status).toBe(302);
+    expect(counted).toEqual([]);
+  });
+
+  it("counts only on the front page", async () => {
+    counted.length = 0;
+    const response = await app.request("/about?f=037");
+    expect(response.status).toBe(200);
+    expect(counted).toEqual([]);
+  });
+
+  it("still sends the visitor on when the count fails (R39.4)", async () => {
+    const lines: string[] = [];
+    const failing = setup(dir, lines, {
+      flyerScans: {
+        record: () => {
+          throw new Error("the database is down");
+        },
+      },
+    });
+    const response = await failing.request("/?f=037");
+    expect(response.status).toBe(302);
+    expect(lines.join("")).toContain("a flyer's scan could not be counted");
+  });
+});
+
 describe("without a web app", () => {
   it("answers 404 at the root", async () => {
     const response = await setup().request("/");

@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { finishProviderSignInRoute } from "@shareride/contracts";
-import { providerReturnPath } from "@shareride/domain";
+import { flyerNumberOf, flyerQueryName, providerReturnPath } from "@shareride/domain";
 import { aboutPage } from "@shareride/i18n";
 import type { Context } from "hono";
 import { isConsolePath } from "./admin-app.ts";
@@ -14,6 +14,7 @@ import {
 } from "./app-promotion.ts";
 import type { AppEnv } from "./context.ts";
 import type { Co2SettingsSource } from "./modules/co2/figures.ts";
+import { flyerLanding } from "./modules/flyers/scans.ts";
 import type { FindRide } from "./modules/search/link-preview.ts";
 import {
   fillPage,
@@ -137,7 +138,8 @@ async function readPage(root: string): Promise<string | undefined> {
  * A shared ride's page gets its own link preview (3.10), and each public
  * page its text for readers that do not run the app (3.11). While the App
  * Store's page is public, every page carries Apple's banner, and `/app`
- * sends each phone to its store (spec 35, 3.3 and 3.7).
+ * sends each phone to its store (spec 35, 3.3 and 3.7). A numbered
+ * flyer's code is counted, then sent on to the front page (spec 39, 3.3).
  */
 export function createWebApp(
   root: string,
@@ -149,6 +151,7 @@ export function createWebApp(
   co2Settings?: Co2SettingsSource,
   listedStores: ListedAppStores = () => Promise.resolve([]),
   findContent?: FindContent,
+  countFlyerScan?: (number: number) => void,
 ): WebApp {
   const contentSecurityPolicy = webContentSecurityPolicy(photoOrigin, analytics !== null);
   const files = serveStatic<AppEnv>({ root });
@@ -189,6 +192,17 @@ export function createWebApp(
         c.req.query("lang") ?? null,
       );
       return c.redirect(location, 302);
+    }
+    // A numbered flyer's code, the front page with `f` (spec 39, 3.3): a GET
+    // counts one scan of its number, then the browser goes on to the front
+    // page with the flyer's campaign tags, so a reload does not count again.
+    if (c.req.path === "/" && c.req.query(flyerQueryName) !== undefined) {
+      const query = new URL(c.req.url).searchParams;
+      const number = flyerNumberOf(query.get(flyerQueryName));
+      if (number !== null && c.req.method === "GET") countFlyerScan?.(number);
+      c.header("Cache-Control", "no-store");
+      c.header("X-Robots-Tag", noIndex);
+      return c.redirect(flyerLanding(number, query), 302);
     }
     // A screen, the front page too: the page with its head filled, never the
     // export's index.html as it is.

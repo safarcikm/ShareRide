@@ -7,6 +7,7 @@ import { CorridorsPage } from "./pages/corridors/page.tsx";
 import { DisputesPage } from "./pages/disputes/page.tsx";
 import { EmailsPage } from "./pages/emails.tsx";
 import { FeedbackPage } from "./pages/feedback/page.tsx";
+import { FlyersPage } from "./pages/flyers/page.tsx";
 import { HomePage } from "./pages/home.tsx";
 import { InviteCodesPage } from "./pages/invite-codes/page.tsx";
 import { MetricsPage } from "./pages/metrics/page.tsx";
@@ -45,6 +46,7 @@ export const sections: readonly Section[] = [
   { path: "/admin/feedback", title: "admin.feedback.title", Page: FeedbackPage },
   { path: "/admin/metrics", title: "admin.metrics.title", Page: MetricsPage },
   { path: "/admin/corridors", title: "admin.corridors.title", Page: CorridorsPage },
+  { path: "/admin/flyers", title: "admin.flyers.title", Page: FlyersPage },
   {
     path: "/admin/announcements",
     title: "admin.announcements.title",

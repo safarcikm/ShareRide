@@ -133,6 +133,13 @@ import {
   type SearchLog,
 } from "./modules/metrics/index.ts";
 import {
+  createFlyerScans,
+  createFlyerService,
+  flyerScanFailed,
+  registerFlyerAdminRoutes,
+  type FlyerScans,
+} from "./modules/flyers/index.ts";
+import {
   createModerationConsoleService,
   createNoticeService,
   createPeopleConsoleService,
@@ -327,6 +334,11 @@ export interface AppDependencies {
    * without a database.
    */
   readonly appStoresListed?: ListedAppStores;
+  /**
+   * Counts the numbered flyers' scans (spec 39, 3.3); by default in the
+   * database, none without one.
+   */
+  readonly flyerScans?: FlyerScans;
 }
 
 export function createApp(dependencies: AppDependencies): OpenAPIHono<AppEnv> {
@@ -789,6 +801,11 @@ export function createApp(dependencies: AppDependencies): OpenAPIHono<AppEnv> {
       metrics: createWeeklyMetricsService(features),
       requireOperator,
     });
+    registerFlyerAdminRoutes(app, {
+      ...features,
+      flyers: createFlyerService(features),
+      requireOperator,
+    });
     const feedback = createFeedbackService(features);
     registerFeedbackRoutes(app, { feedback, requireAuth });
     registerFeedbackAdminRoutes(app, { ...features, feedback, requireOperator });
@@ -928,6 +945,21 @@ export function createApp(dependencies: AppDependencies): OpenAPIHono<AppEnv> {
         return undefined;
       }
     });
+  // A flyer's scan is counted apart from the answer, and never stops the visitor (R39.4).
+  const flyerScans =
+    dependencies.flyerScans ??
+    (dependencies.features === undefined
+      ? undefined
+      : createFlyerScans({ ...dependencies.features, logger }));
+  const countFlyerScan =
+    flyerScans &&
+    ((number: number) => {
+      try {
+        flyerScans.record(number);
+      } catch (error) {
+        logger.warn({ err: error }, flyerScanFailed);
+      }
+    });
   const webApp =
     dependencies.webAppDir === undefined
       ? undefined
@@ -944,6 +976,7 @@ export function createApp(dependencies: AppDependencies): OpenAPIHono<AppEnv> {
           aboutCo2Settings,
           listedStores,
           pageContent,
+          countFlyerScan,
         );
   const adminApp =
     dependencies.adminAppDir === undefined
