@@ -1764,7 +1764,9 @@ releases follow [Semantic Versioning](https://semver.org/).
   number and day, with nothing about the visitor, and sends the browser
   on to the front page with the flyer's campaign tags; the console's new
   Flyers page shows the scans and the operator's note of where each one
-  is.
+  is. To note a place, the operator starts "placing flyers" on that page
+  on their phone and scans each flyer as it goes up: its note opens in
+  the console, and the operator's own scan is not counted.
 
 ### Fixed
 

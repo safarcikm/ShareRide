@@ -5,7 +5,10 @@ import {
   flyerLandingQuery,
   flyerNumberOf,
   flyerPlaceOf,
+  flyerPlacingCookie,
+  flyerPlacingPath,
   flyerRecentFrom,
+  flyerScannedOf,
 } from "./flyers.ts";
 
 describe("flyerNumberOf", () => {
@@ -117,5 +120,24 @@ describe("flyerRecentFrom", () => {
   it("is the first of the last 7 days in Iceland, today included", () => {
     expect(flyerRecentFrom(new Date("2026-12-01T10:00:00Z"))).toBe("2026-11-25");
     expect(flyerRecentFrom(new Date("2026-03-03T23:59:00Z"))).toBe("2026-02-25");
+  });
+});
+
+describe("placing flyers (spec 39, 3.6)", () => {
+  it("opens the scanned flyer on the console's Flyers page, numbered as on the flyer", () => {
+    expect(flyerPlacingPath(37)).toBe("/admin/flyers?number=037");
+    expect(flyerPlacingPath(1234)).toBe("/admin/flyers?number=1234");
+  });
+
+  it("reads the scanned flyer back from that page's query", () => {
+    expect(flyerScannedOf("?number=037")).toBe(37);
+    expect(flyerScannedOf("?lang=en&number=2")).toBe(2);
+    expect(flyerScannedOf("")).toBeNull();
+    expect(flyerScannedOf("?number=0")).toBeNull();
+    expect(flyerScannedOf("?number=abc")).toBeNull();
+  });
+
+  it("is a cookie of its own, apart from the console's session", () => {
+    expect(flyerPlacingCookie).toBe("sr_placing_flyers");
   });
 });

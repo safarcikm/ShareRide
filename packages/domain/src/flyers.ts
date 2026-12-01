@@ -86,3 +86,36 @@ export function flyerRecentFrom(now: Date): string {
   today.setUTCDate(today.getUTCDate() - (flyerRecentDays - 1));
   return today.toISOString().slice(0, 10);
 }
+
+// Putting flyers up (spec 39, 3.6): the operator's phone, in placing mode,
+// opens a scanned flyer's note in the console instead of the front page,
+// and that scan is not counted (R39.6).
+
+/**
+ * The cookie that puts a browser in placing mode. The console sets it on the
+ * operator's press, for the whole site, as "1"; it holds nothing else.
+ */
+export const flyerPlacingCookie = "sr_placing_flyers";
+
+/** How long placing mode lasts before the browser drops it: a day of putting flyers up. */
+export const flyerPlacingHours = 12;
+
+/** The console's Flyers page. */
+export const flyerConsolePath = "/admin/flyers";
+
+/** The query on the Flyers page that names the flyer just scanned. */
+export const flyerScannedQueryName = "number";
+
+/** Where a scanned flyer's address sends the browser in placing mode. */
+export function flyerPlacingPath(number: number): string {
+  return `${flyerConsolePath}?${flyerScannedQueryName}=${flyerLabel(number)}`;
+}
+
+/** The flyer just scanned, from the Flyers page's query (`?number=037`); null when none. */
+export function flyerScannedOf(search: string): number | null {
+  for (const pair of search.replace(/^\?/, "").split("&")) {
+    const [name, value = ""] = pair.split("=");
+    if (name === flyerScannedQueryName) return flyerNumberOf(value);
+  }
+  return null;
+}

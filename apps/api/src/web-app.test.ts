@@ -398,6 +398,36 @@ describe("numbered flyers (spec 39)", () => {
     expect(response.status).toBe(302);
     expect(lines.join("")).toContain("a flyer's scan could not be counted");
   });
+
+  describe("placing flyers (spec 39, 3.6)", () => {
+    const placing = { headers: { cookie: "sr_placing_flyers=1" } };
+
+    it("opens the scanned flyer in the console and counts nothing (R39.6)", async () => {
+      counted.length = 0;
+      const response = await app.request("/?f=37&utm_source=elsewhere", placing);
+      expect(response.status).toBe(302);
+      expect(response.headers.get("location")).toBe("/admin/flyers?number=037");
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+      expect(counted).toEqual([]);
+    });
+
+    it("sends a value that is not a flyer's number to the front page, as always", async () => {
+      counted.length = 0;
+      const response = await app.request("/?f=abc", placing);
+      expect(response.headers.get("location")).toBe("/");
+      expect(counted).toEqual([]);
+    });
+
+    it("counts as usual when the cookie says anything else", async () => {
+      counted.length = 0;
+      const response = await app.request("/?f=037", { headers: { cookie: "sr_placing_flyers=0" } });
+      expect(response.headers.get("location")).toBe(
+        "/?utm_source=flyer&utm_medium=qr&utm_campaign=flyers&utm_content=037",
+      );
+      expect(counted).toEqual([37]);
+    });
+  });
 });
 
 describe("without a web app", () => {

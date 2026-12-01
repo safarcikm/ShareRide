@@ -2643,6 +2643,14 @@ export const en = {
   "admin.flyers.never": "Never",
   "admin.flyers.edit": "Edit",
   "admin.flyers.editNumbered": "Edit the note on flyer {number}",
+  "admin.flyers.placingTitle": "Putting flyers up",
+  "admin.flyers.placingOff":
+    "On your phone, start here, in the browser your camera opens links in (Safari on an iPhone). Then scan each flyer with the camera as you put it up: this page opens with its number, so you only write where it is. Your own scans are not counted.",
+  "admin.flyers.placingOn":
+    "Placing flyers is on in this browser. Scan a flyer with the camera: this page opens with its number. Your scans are not counted. It turns off by itself after {hours} hours.",
+  "admin.flyers.placingStart": "Start placing flyers",
+  "admin.flyers.placingStop": "Stop placing flyers",
+  "admin.flyers.scanned": "Flyer {number} scanned. Write where it is, then save.",
   "admin.announcements.title": "Announcements",
   "admin.announcements.intro":
     "News about the beta and the service, in Icelandic and in English, for testers who have Beta news on. Never advertising.",

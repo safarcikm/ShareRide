@@ -2,9 +2,16 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { finishProviderSignInRoute } from "@shareride/contracts";
-import { flyerNumberOf, flyerQueryName, providerReturnPath } from "@shareride/domain";
+import {
+  flyerNumberOf,
+  flyerPlacingCookie,
+  flyerPlacingPath,
+  flyerQueryName,
+  providerReturnPath,
+} from "@shareride/domain";
 import { aboutPage } from "@shareride/i18n";
 import type { Context } from "hono";
+import { getCookie } from "hono/cookie";
 import { isConsolePath } from "./admin-app.ts";
 import {
   appLinkLocation,
@@ -199,9 +206,14 @@ export function createWebApp(
     if (c.req.path === "/" && c.req.query(flyerQueryName) !== undefined) {
       const query = new URL(c.req.url).searchParams;
       const number = flyerNumberOf(query.get(flyerQueryName));
-      if (number !== null && c.req.method === "GET") countFlyerScan?.(number);
       c.header("Cache-Control", "no-store");
       c.header("X-Robots-Tag", noIndex);
+      // The operator's phone putting flyers up: the flyer's note in the
+      // console, and the operator's own scan is not counted (R39.6).
+      if (number !== null && getCookie(c, flyerPlacingCookie) === "1") {
+        return c.redirect(flyerPlacingPath(number), 302);
+      }
+      if (number !== null && c.req.method === "GET") countFlyerScan?.(number);
       return c.redirect(flyerLanding(number, query), 302);
     }
     // A screen, the front page too: the page with its head filled, never the

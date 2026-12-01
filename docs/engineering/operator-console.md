@@ -926,7 +926,7 @@ Spec 10 (3.4), built in milestone 11 (PR 9).
 
 ## Flyers
 
-Spec 39, 3.3 to 3.5. Each printed flyer's QR code holds
+Spec 39, 3.3 to 3.6. Each printed flyer's QR code holds
 `https://puffinride.is/?f=037`; the rules are in
 `packages/domain/src/flyers.ts`.
 
@@ -947,6 +947,14 @@ Spec 39, 3.3 to 3.5. Each printed flyer's QR code holds
   `flyer.place_removed`.
 - The Flyers page (`apps/admin/src/pages/flyers/`) shows the totals, a
   form for the note and the table; a row's Edit fills the form.
+- Putting flyers up (3.6): **Start placing flyers** on the Flyers page
+  sets the cookie `sr_placing_flyers=1` in that browser (`placing.ts`;
+  `Path=/`, 12 hours, `SameSite=Lax`, `Secure` on https). The web app
+  then sends a flyer's address to `/admin/flyers?number=037` and counts
+  nothing (R39.6), and the page fills the form with that flyer and its
+  note so far, then drops `number` from the address. The cookie holds
+  nothing else and gives no access: the console still needs its sign-in.
+  Start it on the phone, in the browser its camera opens links in.
 - More flyers: `sh marketing/numbered-flyer/src/build.sh` with the first
   and last number; nothing changes on the server.
 

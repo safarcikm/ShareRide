@@ -27,6 +27,8 @@ Martin sees which places bring visitors.
 
 - As Martin, I print 100 copies of one flyer, each with its own code.
 - As Martin, I note in the console where I put flyer 037.
+- As Martin, putting a flyer up, I scan it with my phone's camera and
+  write where it is, without reading its number.
 - As Martin, I see how often each flyer was scanned, in all and in the last
   7 days, and which bring the most.
 - As someone who scans a flyer, I land on the front page straight away, in
@@ -121,7 +123,42 @@ In the menu after Metrics and Corridors: Flyers.
 - What the page says about counting: a scan is counted when someone opens
   the flyer's code; nothing about the person is kept.
 
-### 3.6 More flyers later
+### 3.6 Putting flyers up: noting a place by scanning
+
+Martin, 2026-12-01: "the numbering could be invisible and I could have a
+simple tool where I register where the individual poster is". The number
+on the flyer is small (3.2), so the operator notes a flyer by scanning its
+code with their phone, as anyone would:
+
+- The Flyers page has a box, "Putting flyers up", with **Start placing
+  flyers**. It puts that browser in placing mode: a cookie,
+  `sr_placing_flyers=1`, for the whole site (`Path=/`), 12 hours,
+  `SameSite=Lax`, `Secure`. It holds nothing else. **Stop placing flyers**
+  removes it; the box says when it is on, and that it ends by itself.
+- In placing mode a flyer's address sends the browser to
+  `/admin/flyers?number=037` instead of the front page, and the scan is
+  not counted: the operator's own scans would make a flyer look busier
+  than it is (R39.6). A value that is not a flyer's number still goes to
+  the front page.
+- The Flyers page opened with `number` fills the form with that flyer's
+  number and its note so far, puts the cursor in the note and says
+  "Flyer 037 scanned. Write where it is, then save." The address then
+  loses `number`, so loading the page again does not fill it again. Not
+  signed in, the sign-in page comes first, then this. After a save in
+  placing mode the cursor does not go to the number, so no keyboard opens:
+  the next flyer comes from the camera.
+- A phone's camera opens a code in the phone's default browser (Safari on
+  an iPhone), so placing mode is started in that browser; the box says so.
+- No QR reader in the console: the phone's camera reads the code, so no
+  new library and no camera permission.
+
+Why a cookie of its own and not the console's session: the session's
+cookie is sent only to `/admin/v1`, so the front page cannot see who is
+signed in, and it need not. Placing mode says only "this browser is
+putting flyers up"; anyone who sets it in their own browser gets the
+console's sign-in page and an uncounted scan, nothing more.
+
+### 3.7 More flyers later
 
 `sh marketing/numbered-flyer/src/build.sh <python> <build dir> <out dir> 101 200`
 draws the next hundred. The numbers go up to 9999; the website counts any
@@ -136,6 +173,7 @@ of them without a change.
 | R39.3 | A flyer scan row holds the number, the day and the count: nothing about the visitor or their request. |
 | R39.4 | A failed count never changes the visitor's answer. |
 | R39.5 | The console shows each number's scans in all and in the last 7 days, and the operator's note of where it is; a note change is audited. |
+| R39.6 | In placing mode (the `sr_placing_flyers` cookie is `1`), a flyer's address opens that flyer's note in the console and counts nothing. |
 
 ## 5. Screens
 
@@ -162,7 +200,9 @@ Not personal data by design (record of processing in
 [privacy-gdpr.md](../compliance/privacy-gdpr.md)): a count per printed
 flyer and day, like the search log. Nothing is stored on the visitor's
 device, so no consent is asked; Google Analytics still loads only after
-consent (R23.1). Render's own request log sees the request, as it sees
+consent (R23.1). The placing cookie (3.6) is set only on the operator's
+own press, on their own browser, holds no ID and is needed for what they
+asked; visitors never get it. Render's own request log sees the request, as it sees
 every request to the website (its row under Providers). The operator's
 notes name places, never people.
 
@@ -178,7 +218,10 @@ are in `marketing/numbered-flyer/src/flyer.py`.
 - API: `/?f=037` counts and redirects; other values, HEAD and a failing
   count do not count; the console's list and notes, with the audit log
   (integration).
-- Console: the page lists the rows, saves and removes a note.
+- Console: the page lists the rows, saves and removes a note; placing
+  mode starts and stops; a scanned flyer fills the form (3.6).
+- API: in placing mode a flyer's address opens the console and counts
+  nothing; any other cookie value counts as usual.
 - The flyer: each of the 100 codes decodes to its own address (checked
   with OpenCV when it was drawn).
 

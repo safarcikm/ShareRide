@@ -6,7 +6,7 @@ import {
   type AdminMe,
 } from "@shareride/contracts";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { ConsoleApp } from "../../app.tsx";
 import { createFakeApi, createFakePasskeys } from "../../testing/fake-api.ts";
 
@@ -158,5 +158,73 @@ describe("the Flyers page", () => {
     fireEvent.change(form.getByLabelText("Where it is"), { target: { value: "Selfoss" } });
     fireEvent.click(form.getByRole("button", { name: "Save the note" }));
     expect(await form.findByText("The note was not saved. Try again.")).toBeTruthy();
+  });
+
+  describe("putting flyers up (spec 39, 3.6)", () => {
+    const placingOn = () => document.cookie.split("; ").includes("sr_placing_flyers=1");
+
+    afterEach(() => {
+      document.cookie = "sr_placing_flyers=; Path=/; Max-Age=0";
+    });
+
+    it("starts and stops placing flyers in this browser", async () => {
+      start();
+      const box = within(await screen.findByRole("region", { name: "Putting flyers up" }));
+      fireEvent.click(box.getByRole("button", { name: "Start placing flyers" }));
+      expect(placingOn()).toBe(true);
+      expect(box.getByText(/Placing flyers is on in this browser/)).toBeTruthy();
+      expect(box.getByText(/It turns off by itself after 12 hours/)).toBeTruthy();
+      fireEvent.click(box.getByRole("button", { name: "Stop placing flyers" }));
+      expect(placingOn()).toBe(false);
+      expect(box.getByRole("button", { name: "Start placing flyers" })).toBeTruthy();
+    });
+
+    it("shows that it is on when the page opens in a browser placing flyers", async () => {
+      document.cookie = "sr_placing_flyers=1; Path=/";
+      start();
+      const box = within(await screen.findByRole("region", { name: "Putting flyers up" }));
+      expect(box.getByRole("button", { name: "Stop placing flyers" })).toBeTruthy();
+    });
+
+    it("opens a scanned flyer's note, ready to write where it is", async () => {
+      document.cookie = "sr_placing_flyers=1; Path=/";
+      start("/admin/flyers?number=037");
+      expect(
+        await screen.findByText("Flyer 037 scanned. Write where it is, then save."),
+      ).toBeTruthy();
+      const form = within(screen.getByRole("form", { name: "Where a flyer is" }));
+      expect(form.getByLabelText<HTMLInputElement>("Flyer number").value).toBe("037");
+      const place = form.getByLabelText<HTMLInputElement>("Where it is");
+      expect(place.value).toBe("Bónus Hella, notice board");
+      expect(document.activeElement).toBe(place);
+      // Loading the page again does not fill the form again.
+      expect(window.location.pathname).toBe("/admin/flyers");
+      expect(window.location.search).toBe("");
+    });
+
+    it("starts a scanned flyer that has no note yet with an empty one", async () => {
+      document.cookie = "sr_placing_flyers=1; Path=/";
+      start("/admin/flyers?number=5");
+      expect(
+        await screen.findByText("Flyer 005 scanned. Write where it is, then save."),
+      ).toBeTruthy();
+      const form = within(screen.getByRole("form", { name: "Where a flyer is" }));
+      expect(form.getByLabelText<HTMLInputElement>("Flyer number").value).toBe("005");
+      fireEvent.change(form.getByLabelText("Where it is"), {
+        target: { value: "Olís, Hvolsvöllur" },
+      });
+      fireEvent.click(form.getByRole("button", { name: "Save the note" }));
+      expect(await screen.findByText("Flyer 005: Olís, Hvolsvöllur.")).toBeTruthy();
+      // While placing flyers the next one comes from the camera: no keyboard for a number.
+      const again = within(screen.getByRole("form", { name: "Where a flyer is" }));
+      expect(document.activeElement).not.toBe(again.getByLabelText("Flyer number"));
+    });
+
+    it("leaves the form empty for a number that is not a flyer's", async () => {
+      start("/admin/flyers?number=abc");
+      const form = within(await screen.findByRole("form", { name: "Where a flyer is" }));
+      expect(form.getByLabelText<HTMLInputElement>("Flyer number").value).toBe("");
+      expect(screen.queryByText(/scanned\. Write where it is/)).toBeNull();
+    });
   });
 });

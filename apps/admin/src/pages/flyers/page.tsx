@@ -10,10 +10,13 @@ import {
   flyerNumbers,
   flyerPlaceMaxLength,
   flyerPlaceOf,
+  flyerPlacingHours,
+  flyerScannedOf,
 } from "@shareride/domain";
 import { formatCount, formatDate } from "@shareride/i18n";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useConsole } from "../../console.tsx";
+import { placingFlyers, setPlacingFlyers } from "./placing.ts";
 
 type Loaded =
   | { readonly state: "loading" }
@@ -38,16 +41,36 @@ interface Draft {
 /**
  * Flyers (spec 39, 3.5): how often each numbered flyer's code was opened,
  * in all and in the last 7 days, the most scanned first, and a form for the
- * note of where each one is. A row's Edit fills the form.
+ * note of where each one is. A row's Edit fills the form, and so does a
+ * flyer scanned while putting flyers up (3.6): `?number=037`.
  */
 export function FlyersPage() {
   const { t, locale, call } = useConsole();
   const [loaded, setLoaded] = useState<Loaded>({ state: "loading" });
   const [draft, setDraft] = useState<Draft>({ number: "", place: "", key: 0, focus: null });
   const [notice, setNotice] = useState<string | null>(null);
+  // The flyer scanned to open this page, read once; the address then loses
+  // it, so loading the page again does not fill the form again.
+  const [scanned] = useState(() => flyerScannedOf(window.location.search));
+  const [scannedShown, setScannedShown] = useState<number | null>(null);
+  const scannedFilled = useRef(false);
+  useEffect(() => {
+    if (scanned !== null) window.history.replaceState(null, "", window.location.pathname);
+  }, [scanned]);
 
   const load = useCallback(async () => {
     const result = await call(adminFlyersRoute, {});
+    if (result.ok && scanned !== null && !scannedFilled.current) {
+      scannedFilled.current = true;
+      const place = result.data.flyers.find((flyer) => flyer.number === scanned)?.place ?? "";
+      setDraft((last) => ({
+        number: flyerLabel(scanned),
+        place,
+        key: last.key + 1,
+        focus: "place",
+      }));
+      setScannedShown(scanned);
+    }
     setLoaded((last) =>
       result.ok
         ? { state: "ready", overview: result.data, stale: false }
@@ -55,7 +78,7 @@ export function FlyersPage() {
           ? { ...last, stale: true }
           : { state: "failed" },
     );
-  }, [call]);
+  }, [call, scanned]);
 
   useEffect(() => {
     void load();
@@ -93,9 +116,9 @@ export function FlyersPage() {
               recent: formatCount(loaded.overview.recentScans, locale),
             })}
           </p>
-          {notice === null ? null : (
+          {notice === null && scannedShown === null ? null : (
             <p className="notice type-body" role="status">
-              {notice}
+              {notice ?? t("admin.flyers.scanned", { number: flyerLabel(scannedShown ?? 0) })}
             </p>
           )}
           {loaded.stale ? (
@@ -112,21 +135,24 @@ export function FlyersPage() {
               </button>
             </div>
           ) : null}
+          <PlacingBox />
           <PlaceForm
             key={draft.key}
             draft={draft}
             onSaved={(flyer, formKey) => {
               const number = flyerLabel(flyer.number);
+              setScannedShown(null);
               setNotice(
                 flyer.place === null
                   ? t("admin.flyers.removed", { number })
                   : t("admin.flyers.saved", { number, place: flyer.place }),
               );
               // A row's Edit pressed while this was saving keeps its own form.
+              // While placing flyers the next one comes from the camera, so no
+              // keyboard pops up for a number.
+              const focus = placingFlyers() ? null : "number";
               setDraft((last) =>
-                last.key === formKey
-                  ? { number: "", place: "", key: last.key + 1, focus: "number" }
-                  : last,
+                last.key === formKey ? { number: "", place: "", key: last.key + 1, focus } : last,
               );
               void load();
             }}
@@ -139,6 +165,7 @@ export function FlyersPage() {
               flyers={loaded.overview.flyers}
               onEdit={(flyer) => {
                 setNotice(null);
+                setScannedShown(null);
                 setDraft((last) => ({
                   number: flyerLabel(flyer.number),
                   place: flyer.place ?? "",
@@ -150,6 +177,37 @@ export function FlyersPage() {
           )}
         </>
       )}
+    </section>
+  );
+}
+
+/** Putting flyers up (spec 39, 3.6): placing mode in this browser, on and off. */
+function PlacingBox() {
+  const { t } = useConsole();
+  const [on, setOn] = useState(placingFlyers);
+  const title = useId();
+  return (
+    <section className="card stack" aria-labelledby={title}>
+      <h2 id={title} className="type-heading">
+        {t("admin.flyers.placingTitle")}
+      </h2>
+      <p className="type-body muted">
+        {on
+          ? t("admin.flyers.placingOn", { hours: flyerPlacingHours })
+          : t("admin.flyers.placingOff")}
+      </p>
+      <div className="actions">
+        <button
+          type="button"
+          className={on ? "button-secondary type-label" : "button-primary type-button"}
+          onClick={() => {
+            setPlacingFlyers(!on);
+            setOn(placingFlyers());
+          }}
+        >
+          {on ? t("admin.flyers.placingStop") : t("admin.flyers.placingStart")}
+        </button>
+      </div>
     </section>
   );
 }

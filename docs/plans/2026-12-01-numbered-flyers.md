@@ -64,3 +64,17 @@ integration test, `apps/admin/src/pages/flyers/` (new), `sections.ts`,
 
 - [x] Spec 39 with pictures, the operator console guide, the record of
   processing, the changelog.
+
+## Task 7: after Martin's first look (spec 39, 3.2 and 3.6)
+
+Martin: "propose dark theme", "the numbering could be invisible", "a
+simple tool where I register where the individual poster is", "id like to
+see keywords like carpooling" and "the qr code had like a square glitch".
+
+- [x] The flyer: a carpooling line, a dark look, the number small and pale
+  in a corner, the QR card's corners fixed; every code read back.
+- [x] Placing mode: `flyerPlacingCookie`, `flyerPlacingPath` and
+  `flyerScannedOf` in the domain; the web app sends a flyer's address to
+  the console uncounted in placing mode (R39.6); the Flyers page's
+  "Putting flyers up" box, and the form filled from `?number=`. Tests
+  first in each.

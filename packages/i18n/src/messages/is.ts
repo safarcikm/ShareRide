@@ -2663,6 +2663,14 @@ export const is = {
   "admin.flyers.never": "Aldrei",
   "admin.flyers.edit": "Breyta",
   "admin.flyers.editNumbered": "Breyta athugasemdinni við miða {number}",
+  "admin.flyers.placingTitle": "Að setja upp miða",
+  "admin.flyers.placingOff":
+    "Byrjaðu hér í símanum, í vafranum sem myndavélin opnar tengla í (Safari á iPhone). Skannaðu svo hvern miða með myndavélinni um leið og þú setur hann upp: þessi síða opnast með númerinu hans og þú skrifar bara hvar hann er. Þínar eigin skannanir eru ekki taldar.",
+  "admin.flyers.placingOn":
+    "Uppsetning miða er í gangi í þessum vafra. Skannaðu miða með myndavélinni: þessi síða opnast með númerinu hans. Skannanir þínar eru ekki taldar. Þetta hættir sjálfkrafa eftir {hours} klukkustundir.",
+  "admin.flyers.placingStart": "Byrja að setja upp miða",
+  "admin.flyers.placingStop": "Hætta að setja upp miða",
+  "admin.flyers.scanned": "Miði {number} skannaður. Skrifaðu hvar hann er og vistaðu.",
   "admin.announcements.title": "Tilkynningar",
   "admin.announcements.intro":
     "Fréttir af beta-prófuninni og þjónustunni, á íslensku og ensku, til þátttakenda sem hafa kveikt á fréttum af beta-prófuninni. Aldrei auglýsingar.",
