@@ -20,27 +20,27 @@ auditConfig:
 catalog:
   "@eslint/js": 10.0.1
   "@formatjs/icu-messageformat-parser": 3.5.23
-  "@hono/node-server": 2.1.8
+  "@hono/node-server": 2.1.11
   "@hono/zod-openapi": 1.6.3
-  "@playwright/test": 1.65.0
-  "@sentry/node": 11.12.0
-  "@types/node": 26.6.6
+  "@playwright/test": 1.65.1
+  "@sentry/node": 11.21.0
+  "@types/node": 26.6.11
   "@types/pg": 8.23.1
   drizzle-kit: 0.31.11
   drizzle-orm: 0.45.4
-  fast-check: 4.10.2
-  eslint: 10.14.0
+  fast-check: 4.11.0
+  eslint: 10.16.0
   globals: 17.14.0
-  hono: 4.13.18
-  intl-messageformat: 12.1.5
-  libphonenumber-js: 1.13.16
+  hono: 4.13.23
+  intl-messageformat: 12.2.1
+  libphonenumber-js: 1.13.17
   pg: 8.23.1
   pino: 10.4.0
   prettier: 3.10.1
-  turbo: 2.11.11
+  turbo: 2.11.13
   typescript: 6.0.3
-  typescript-eslint: 8.72.2
-  vitest: 5.1.0
+  typescript-eslint: 8.74.0
+  vitest: 5.1.2
   zod: 4.6.7
 
 # Dependencies allowed to run install scripts; anything not listed is blocked.
