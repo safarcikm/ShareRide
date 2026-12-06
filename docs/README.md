@@ -41,6 +41,8 @@ Everything needed to understand, build and run PuffinRide. Start with the
 ## Operations
 
 - [Staging runbook](operations/staging.md): set up, deploy, roll back, logs, restore
+- [Production runbook](operations/production.md): set up, release, roll back and switch things on at `puffinride.is`
+- [Outside services and what they cost](operations/services-and-costs.md): every service we use, what for, paid or free
 - [App builds runbook](operations/app-builds.md): store builds in Expo's cloud, TestFlight and Google Play's internal testing
 
 ## Compliance
