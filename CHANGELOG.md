@@ -1768,6 +1768,11 @@ releases follow [Semantic Versioning](https://semver.org/).
   is. To note a place, the operator starts "placing flyers" on that page
   on their phone and scans each flyer as it goes up: its note opens in
   the console, and the operator's own scan is not counted.
+- Outside services and what they cost (`docs/operations/services-and-costs.md`):
+  every outside service PuffinRide uses, what for, paid or free, its plan
+  and price, about 8,300 kr a month in all on 6 December 2026, things to
+  check and costs that may come later. The docs index lists it and the
+  production runbook.
 
 ### Fixed
 
