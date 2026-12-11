@@ -22,8 +22,8 @@
     "@shareride/i18n": "workspace:*",
     "@shareride/ui": "workspace:*",
     "@simplewebauthn/browser": "14.0.0",
-    "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@playwright/test": "catalog:",
@@ -31,14 +31,14 @@
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@types/node": "catalog:",
-    "@types/react": "19.3.0",
+    "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react": "6.2.1",
+    "@vitejs/plugin-react": "6.3.1",
     "eslint": "catalog:",
     "globals": "catalog:",
     "jsdom": "26.1.0",
     "typescript": "catalog:",
-    "vite": "8.3.8",
+    "vite": "8.4.1",
     "vitest": "catalog:"
   }
 }
