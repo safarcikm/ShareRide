@@ -36,7 +36,7 @@
     "@vitejs/plugin-react": "6.2.1",
     "eslint": "catalog:",
     "globals": "catalog:",
-    "jsdom": "26.1.0",
+    "jsdom": "31.0.1",
     "typescript": "catalog:",
     "vite": "8.3.8",
     "vitest": "catalog:"
